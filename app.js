@@ -182,7 +182,9 @@ function blip(freq, dur, vol, type = 'triangle') {
     o.start(); o.stop(audio.currentTime + dur);
   } catch (e) {}
 }
+const SOUND_ON = false;   // the synthesized move sound was unpleasant; off until it is replaced
 function moveSound(capture) {
+  if (!SOUND_ON) return;
   const v = (VOLUMES.find((x) => x.id === store.prefs.volume) || VOLUMES[1]).gain;
   if (!v) return;
   blip(capture ? 150 : 210, 0.09, 0.25 * v);
@@ -825,13 +827,11 @@ function openSetup(id) {
     <div class="field"><span>הצבע שלך</span>${seg('color', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }, { id: 'random', label: 'הגרלה' }], v.color)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
-    <div class="field"><span>עוצמת צליל המהלך</span>${seg('volume', VOLUMES, v.volume)}</div>
     ${open ? '<p class="sub" style="margin:0">יש משחק פתוח. משחק חדש יסגור אותו בלי תוצאה.</p>' : ''}
     <div class="row"><button class="btn" data-a="cancel" type="button">ביטול</button><button class="btn primary" data-a="go" type="button">התחלת המשחק</button></div>`);
   wireSegs(veil, v);
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
   veil.querySelector('[data-a=go]').onclick = () => {
-    store.prefs.volume = v.volume;
     closeSheets();
     newGame(id, v);
   };
@@ -864,16 +864,14 @@ function openTraining() {
 function openGameSettings() {
   if (!game) return;
   const v = { pace: game.pace, volume: store.prefs.volume };
-  const veil = openSheet(`<h2>קצב וצליל</h2>
+  const veil = openSheet(`<h2>קצב היריב</h2>
     <p class="sub">השינוי חל מיד, גם באמצע המשחק.</p>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
-    <div class="field"><span>עוצמת צליל המהלך</span>${seg('volume', VOLUMES, v.volume)}</div>
     <div class="row"><button class="btn primary" data-a="ok" type="button">סגירה</button></div>`);
   wireSegs(veil, v);
   veil.addEventListener('click', () => {
     if (game) game.pace = v.pace;
     store.prefs.pace = v.pace;
-    if (store.prefs.volume !== v.volume) { store.prefs.volume = v.volume; moveSound(false); }
     saveStore();
   });
   veil.querySelector('[data-a=ok]').onclick = () => veil.remove();
