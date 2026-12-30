@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מועדון השחמט</title>
+<meta name="claude:search" content="A chess club app in Hebrew for playing full games on a phone against six computer opponents rated about 1600 to 2230, taken from the open-source Lucas Chess engine collection. Opponents think at a human pace, clocks run, and the club keeps your rating and your score against each member. Dark green club-room look with a classic board.">
+<link rel="icon" href="pieces/wn.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16302a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one phone-width column; lobby is a list of members, game is clock / board / clock / moves / actions */
+  --room:#16302a; --room-deep:#0f231f; --felt:#1f463c; --brass:#c9a24b; --ivory:#f1ead9; --ink:#1a1a17;
+  --muted:#a9b8ae; --line:#2f5a4e; --sq-light:#e9dfc4; --sq-dark:#6f9372; --danger:#d9705f; --good:#8fd0a0;
+  --display:"Frank Ruhl Libre","David","Times New Roman",serif; --body:"Assistant","Arial Hebrew",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--room);color:var(--ivory);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.screen{max-width:520px;margin:0 auto;padding:16px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* lobby */
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.masthead h1{font-size:30px;line-height:1.1}
+.masthead p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.linkbtn{background:none;border:0;color:var(--brass);padding:6px 2px;text-decoration:underline;font-size:14px}
+.card-me{background:var(--felt);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-me .big{font-family:var(--display);font-size:28px;color:var(--brass)}
+.card-me small{color:var(--muted);display:block}
+.resume{background:var(--brass);color:var(--ink);border:0;border-radius:10px;padding:12px 14px;font-weight:700;text-align:start}
+.members{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.member{width:100%;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;text-align:start;background:var(--room-deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.member:active{background:var(--felt)}
+.member .elo{font-family:var(--display);font-size:22px;color:var(--brass);text-align:center}
+.member .name{font-weight:700;font-size:17px;direction:ltr;unicode-bidi:isolate}
+.member .rank{color:var(--muted);font-size:13.5px}
+.member .score{font-size:13px;color:var(--muted);text-align:end;white-space:nowrap}
+.section-title{font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
+.section-title small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+
+/* dialogs */
+.veil{position:fixed;inset:0;background:rgba(6,16,13,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--ivory);color:var(--ink);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 16px 22px;display:flex;flex-direction:column;gap:14px;max-height:92%;overflow:auto}
+.sheet h2{font-size:22px}
+.sheet .sub{margin:-8px 0 0;color:#5b5a50;font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field > span{font-size:13.5px;font-weight:700;color:#4b4a42}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-width:64px;padding:9px 8px;border-radius:8px;border:1px solid #c9bfa6;background:#fbf7ec;color:var(--ink);font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--room);color:var(--ivory);border-color:var(--room)}
+.row{display:flex;gap:8px}
+.btn{flex:1;padding:12px;border-radius:10px;border:1px solid #c9bfa6;background:#fbf7ec;color:var(--ink);font-weight:700}
+.btn.primary{background:var(--room);color:var(--ivory);border-color:var(--room)}
+.sheet input[type=number]{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid #c9bfa6;background:#fff;color:var(--ink);width:120px;direction:ltr}
+.credits{font-size:14px;color:#3c3b34;display:flex;flex-direction:column;gap:8px}
+.credits ul{margin:0;padding-inline-start:18px}
+.credits li{margin-bottom:4px}
+.credits a{color:#1f463c}
+.ltr{direction:ltr;unicode-bidi:isolate}
+
+/* game */
+#game.screen{gap:8px;padding:10px 10px 14px}
+.side{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 4px;min-height:48px}
+.side .who{display:flex;flex-direction:column;min-width:0}
+.side .who b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .who span{font-size:13px;color:var(--muted);min-height:18px}
+.clock{font-family:var(--display);font-size:26px;background:var(--room-deep);border:1px solid var(--line);border-radius:8px;padding:2px 12px;min-width:104px;text-align:center}
+.clock.run{background:var(--ivory);color:var(--ink);border-color:var(--ivory)}
+.clock.low{color:var(--danger)}
+.clock.run.low{background:var(--danger);color:#fff;border-color:var(--danger)}
+.thinking::after{content:"";display:inline-block;width:1.2em;text-align:start;animation:dots 1.4s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.boardwrap{direction:ltr;width:100%;aspect-ratio:1;border:3px solid var(--room-deep);border-radius:6px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
+.sq{position:relative;border:0;padding:0;margin:0;background:var(--sq-light);border-radius:0;min-width:0;min-height:0}
+.sq.d{background:var(--sq-dark)}
+.sq.last::before{content:"";position:absolute;inset:0;background:rgba(232,196,72,.45)}
+.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(232,196,72,.75)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(217,70,50,.9) 0%,rgba(217,70,50,.0) 75%)}
+.sq img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
+.sq.tgt::after{content:"";position:absolute;left:50%;top:50%;width:28%;height:28%;margin:-14% 0 0 -14%;border-radius:50%;background:rgba(20,40,30,.35)}
+.sq.tgt.cap::after{width:88%;height:88%;margin:-44% 0 0 -44%;background:none;border:4px solid rgba(20,40,30,.35);box-sizing:border-box}
+.sq i{position:absolute;font-style:normal;font-size:10px;font-weight:700;opacity:.75;color:#3d5a41;pointer-events:none}
+.sq.d i{color:#eef0dc}
+.sq i.f{right:3px;bottom:1px}.sq i.r{left:3px;top:1px}
+.moves{direction:ltr;display:flex;gap:10px;overflow-x:auto;padding:8px 6px;background:var(--room-deep);border:1px solid var(--line);border-radius:8px;min-height:40px;font-size:15px;white-space:nowrap;scrollbar-width:none}
+.moves::-webkit-scrollbar{display:none}
+.moves span.n{color:var(--muted)}
+.moves span.cur{color:var(--brass);font-weight:700}
+.status{min-height:22px;font-size:14.5px;color:var(--muted);text-align:center}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.actions button{background:var(--felt);border:1px solid var(--line);border-radius:8px;padding:10px 4px;font-size:14.5px;font-weight:600}
+.actions button:disabled{opacity:.4}
+.promo{display:flex;gap:8px;justify-content:center;direction:ltr}
+.promo button{width:64px;height:64px;border-radius:10px;border:1px solid #c9bfa6;background:#fbf7ec;padding:4px}
+.promo img{width:100%;height:100%}
+.result-big{font-family:var(--display);font-size:26px}
+.delta{font-weight:700}
+.delta.up{color:#1f7a3d}.delta.down{color:#b23c2c}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ivory);color:var(--ink);padding:8px 14px;border-radius:20px;font-size:14px;z-index:40;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOBBY ============ -->
+<main id="lobby" class="screen">
+  <header class="masthead">
+    <div>
+      <h1>מועדון השחמט</h1>
+      <p>אולם המשחקים · יריבים ממאגר Lucas Chess</p>
+    </div>
+    <button class="linkbtn" id="btnAbout" type="button">על המועדון</button>
+  </header>
+
+  <section class="card-me" aria-label="הכרטיס שלך">
+    <div>
+      <small>הדירוג שלך במועדון</small>
+      <span class="big num" id="myRating">1900</span>
+    </div>
+    <div style="text-align:end">
+      <small id="myRecord">עוד לא שיחקת כאן</small>
+      <button class="linkbtn" id="btnRating" type="button">עדכון דירוג</button>
+    </div>
+  </section>
+
+  <button class="resume" id="btnResume" type="button" hidden></button>
+
+  <h2 class="section-title">חברי המועדון <small>בחר יריב כדי לקבוע משחק</small></h2>
+  <ul class="members" id="members"></ul>
+</main>
+
+<!-- ============ GAME ============ -->
+<main id="game" class="screen" hidden>
+  <div class="side" id="sideTop">
+    <div class="who"><b id="topName"></b><span id="topNote"></span></div>
+    <div class="clock num" id="topClock"></div>
+  </div>
+  <div class="boardwrap"><div class="board" id="board"></div></div>
+  <div class="side" id="sideBottom">
+    <div class="who"><b id="botName"></b><span id="botNote"></span></div>
+    <div class="clock num" id="botClock"></div>
+  </div>
+  <div class="moves" id="moves" aria-label="רשימת המהלכים"></div>
+  <div class="status" id="status" role="status"></div>
+  <div class="actions">
+    <button id="btnDraw" type="button">הצעת תיקו</button>
+    <button id="btnResign" type="button">כניעה</button>
+    <button id="btnUndo" type="button">החזרת מהלך</button>
+    <button id="btnLeave" type="button">למועדון</button>
+  </div>
+  <button class="linkbtn" id="btnGameSettings" type="button" style="align-self:center">קצב היריב ועוצמת הצליל</button>
+</main>
+
+<div id="dialogs"></div>
+<script type="module" src="app.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+</body>
+</html>
