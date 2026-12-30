@@ -463,6 +463,29 @@ function averageMoveTime() {
   return game.clock[engColor()] / Math.max(20, 50 - moveNo) + game.tc.inc * 0.6;
 }
 
+// How long the opponent takes over a move, in ms. It follows the time control, varies from
+// move to move, is quick (not instant) in known theory, slower when the search kept changing
+// its mind, and is capped so the opponent neither bores the player nor risks its own flag.
+function humanThinkTime(g, { avg, fromBook, forced, recapture, changes, remaining }) {
+  const moveNo = Math.floor(g.moves.length / 2) + 1;
+  const tempo = clamp(avg / 15000, 0.6, 1.6);            // slower time controls: a little slower everywhere
+  let t;
+  if (fromBook) t = (moveNo <= 3 ? 900 + Math.random() * 1300 : 1300 + Math.random() * 2600) * tempo;
+  else if (forced) t = 700 + Math.random() * 900;
+  else {
+    let f = Math.exp(gauss() * 0.55);                    // ordinary move-to-move variety
+    if (recapture) f *= 0.45;                            // an obvious recapture
+    else if (moveNo >= 12 && moveNo <= 32 && Math.random() < 0.1) f *= 2.2;   // an occasional long think
+    f *= 1 + 0.25 * Math.min(changes, 3);                // a complicated position
+    if (moveNo <= 6) f *= 0.35; else if (moveNo <= 12) f *= 0.65;   // people play the opening quickly
+    t = Math.max(avg * 0.6 * clamp(f, 0.1, 2.5), 1400);   // 0.6: a little brisker than an even split of the clock
+  }
+  t *= paceMul(g.pace);
+  t = Math.min(t, g.tc ? 30000 : 15000);
+  if (g.tc) t = Math.min(t, Math.max(200, remaining * 0.25));
+  return t;
+}
+
 async function engineTurn() {
   const g = game;
   const token = ++turnToken;
@@ -482,7 +505,7 @@ async function engineTurn() {
   let info = { score: null, changes: 0 };
   if (!lan) {
     let search = clamp(avg * (human ? 0.25 : 0.3), 300, human ? 2500 : 1500);
-    if (remaining < 15000) search = clamp(remaining * 0.08, 300, search);
+    if (remaining < 15000) search = Math.min(search, Math.max(remaining * 0.08, Math.min(300, remaining * 0.3)));
     try { info = await runEngine(g.opp, g.moves, search); } catch (e) { info = { best: null, score: null, changes: 0 }; }
     if (token !== turnToken) return;
     lan = info.best;
@@ -506,19 +529,12 @@ async function engineTurn() {
   }
 
   if (paceMul(g.pace) > 0) {   // read again here, so a change made during the search already counts
-    let f;
-    if (fromBook) f = 0.12 + Math.random() * 0.2;
-    else if (legal.length === 1) f = 0.1;
-    else {
-      f = Math.exp(gauss() * 0.55);
-      const moveNo = Math.floor(g.moves.length / 2) + 1;
-      if (prev && prev.captured && prev.to === mv.to) f *= 0.45;            // obvious recapture
-      else if (moveNo >= 12 && moveNo <= 32 && Math.random() < 0.1) f *= 2.2; // an occasional long think
-      f *= 1 + 0.25 * Math.min(info.changes, 3);                             // changed its mind while searching
-      if (moveNo <= 6) f *= 0.3; else if (moveNo <= 12) f *= 0.6;            // people play the opening quickly
-    }
-    let total = Math.max(avg * clamp(f, 0.08, 2.5), fromBook ? 900 : 1400) * paceMul(g.pace);
-    if (hasClock()) total = Math.min(total, Math.max(500, remaining * 0.3));
+    const total = humanThinkTime(g, {
+      avg, fromBook, remaining,
+      forced: legal.length === 1,
+      recapture: !!(prev && prev.captured && prev.to === mv.to),
+      changes: info.changes,
+    });
     const wait = total - (performance.now() - t0);
     if (wait > 0) await sleep(wait);
     if (token !== turnToken) return;
