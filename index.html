@@ -25,7 +25,7 @@ body{background:var(--room);color:var(--ivory);font-family:var(--body);font-size
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
-.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate-override}
 .screen{max-width:520px;margin:0 auto;padding:16px;min-height:100%;display:flex;flex-direction:column;gap:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -120,7 +120,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
   <header class="masthead">
     <div>
       <h1>מועדון השחמט</h1>
-      <p>אולם המשחקים · יריבים ממאגר Lucas Chess</p>
+      <p>יריבים ממאגר Lucas Chess</p>
     </div>
     <button class="linkbtn" id="btnAbout" type="button">על המועדון</button>
   </header>
@@ -138,7 +138,14 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 
   <button class="resume" id="btnResume" type="button" hidden></button>
 
-  <h2 class="section-title">חברי המועדון <small>בחר יריב כדי לקבוע משחק</small></h2>
+  <h2 class="section-title">חדר האימון <small>משחקים ידידותיים</small></h2>
+  <button class="member" id="btnTrainKid" type="button">
+    <span class="elo" aria-hidden="true"><img src="pieces/bk.svg" alt="" style="width:44px;height:44px;vertical-align:middle;background:#e9dfc4;border-radius:50%;padding:4px;box-sizing:border-box"></span>
+    <span><span class="name" style="direction:rtl">ההגנה ההודית של המלך</span><br><span class="rank">אתה בשחור · הלבן פותח ב-d4 ובוחר שיטה</span></span>
+    <span class="score">אימון פתיחה</span>
+  </button>
+
+  <h2 class="section-title">אולם המשחקים <small>בחר יריב כדי לקבוע משחק</small></h2>
   <ul class="members" id="members"></ul>
 </main>
 

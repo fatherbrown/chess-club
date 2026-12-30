@@ -47,6 +47,19 @@ const BOOK_SAN = [
   'd4 f5 g3 Nf6 Bg2 e6 Nf3 Be7', 'c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5', 'c4 Nf6 Nc3 e6 Nf3 d5 d4 Be7', 'c4 c5 Nf3 Nf6 Nc3 Nc6 g3 g6',
   'Nf3 d5 g3 Nf6 Bg2 c6 O-O Bf5', 'Nf3 Nf6 c4 g6 Nc3 Bg7 e4 d6', 'Nf3 d5 d4 Nf6 c4 e6 Nc3 Be7',
 ];
+// Opening training: the King's Indian with Black. Each entry is the order in which White
+// builds that system and `key` is the move that defines it; after the script, White carries on from the general opening book.
+const KID_SYSTEMS = [
+  { id: 'classical',  label: 'הקלאסית',       w: 35, key: 'Be2', moves: ['d4', 'c4', 'Nc3', 'e4', 'Nf3', 'Be2', 'O-O'] },
+  { id: 'saemisch',   label: 'זמיש',           w: 15, key: 'f3', moves: ['d4', 'c4', 'Nc3', 'e4', 'f3', 'Be3'] },
+  { id: 'fourpawns',  label: 'ארבעת הרגלים',  w: 12, key: 'f4', moves: ['d4', 'c4', 'Nc3', 'e4', 'f4', 'Nf3'] },
+  { id: 'fianchetto', label: 'פיאנקטו',        w: 15, key: 'Bg2', moves: ['d4', 'c4', 'Nf3', 'g3', 'Bg2', 'O-O', 'Nc3'] },
+  { id: 'h3',         label: 'שיטת h3',        w: 13, key: 'h3', moves: ['d4', 'c4', 'Nc3', 'e4', 'h3', 'Nf3'] },
+  { id: 'averbakh',   label: 'אוורבך',         w: 10, key: 'Bg5', moves: ['d4', 'c4', 'Nc3', 'e4', 'Be2', 'Bg5'] },
+  { id: 'london',     label: 'לונדון',         w: 0,  key: 'Bf4', moves: ['d4', 'Nf3', 'Bf4', 'e3', 'h3', 'Be2'] },
+];
+const kidSystem = (id) => KID_SYSTEMS.find((x) => x.id === id);
+
 const PACES = [
   { id: 'instant', label: 'מיידי', mul: 0 },
   { id: 'fast', label: 'מהיר', mul: 0.5 },
@@ -73,7 +86,7 @@ for (const line of BOOK_SAN) {
 /* ----------------------------------------------------------------- store */
 
 const KEY = 'chess-club-v1';
-let store = { rating: 1900, records: {}, prefs: { tc: '10+5', pace: 'normal', color: 'random', volume: 'low' }, game: null };
+let store = { rating: 1900, records: {}, prefs: { tc: '10+5', pace: 'normal', color: 'random', volume: 'low', trainSystem: 'any', trainOpp: 'cinnamon' }, training: { kid: {} }, game: null };
 function loadStore(extra) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
@@ -89,6 +102,7 @@ function loadStore(extra) {
     store.prefs.pace = fixPace(old.pace);
     delete store.prefs.sound; delete store.prefs.tick;
     if (store.game) store.game.pace = fixPace(store.game.pace);
+    store.training = { kid: {}, ...(saved.training || {}) };
   }
 }
 function saveStore() {
@@ -234,10 +248,27 @@ const hasClock = () => !!game.tc;
 
 function newGame(oppId, setup) {
   const tc = TIME_CONTROLS.find((t) => t.id === setup.tc) || TIME_CONTROLS[1];
-  const me = setup.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color;
-  store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, color: setup.color };
+  let train = null;
+  if (setup.train) {
+    // "any" draws a system by how common it is; "least" takes the one met least often so far.
+    const main = KID_SYSTEMS.filter((x) => x.w > 0);
+    let system = setup.system;
+    if (system === 'least') {
+      const count = (x) => (store.training.kid[x.id] || { n: 0 }).n;
+      const min = Math.min(...main.map(count));
+      const pool = main.filter((x) => count(x) === min);
+      system = pool[Math.floor(Math.random() * pool.length)].id;
+    } else if (!kidSystem(system)) {
+      let r = Math.random() * main.reduce((sum, x) => sum + x.w, 0);
+      system = main[main.length - 1].id;
+      for (const x of main) { r -= x.w; if (r <= 0) { system = x.id; break; } }
+    }
+    train = { id: 'kid', system, done: false, reached: false };
+    store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, trainSystem: setup.system, trainOpp: oppId };
+  } else store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, color: setup.color };
+  const me = train ? 'b' : setup.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color;
   store.game = {
-    opp: oppId, me, pace: setup.pace, rated: true,
+    opp: oppId, me, pace: setup.pace, rated: !train, train,
     tc: tc.id === 'none' ? null : { base: tc.base * 60000, inc: tc.inc * 1000, label: tc.label },
     clock: { w: tc.base * 60000, b: tc.base * 60000 },
     moves: [], over: null, bad: 0, lastScore: null, lastOffer: -99, date: new Date().toISOString().slice(0, 10),
@@ -296,6 +327,11 @@ function applyMove(mv) {
   }
   turnStart = performance.now();
   game.moves.push(res.lan);
+  if (game.train && !game.train.reached && game.moves.length <= 16) {
+    // the King's Indian set-up: knight f6, pawn g6, bishop g7, pawn d6
+    const is = (sq, type) => { const p = chess.get(sq); return !!p && p.color === 'b' && p.type === type; };
+    if (is('f6', 'n') && is('g6', 'p') && is('g7', 'b') && is('d6', 'p')) game.train.reached = true;
+  }
   moveSound(!!res.captured);
   selected = null;
   checkEnd();
@@ -328,6 +364,16 @@ function endGame(result, reason) {
     const rec = store.records[m.id] || (store.records[m.id] = { w: 0, d: 0, l: 0 });
     if (myScore === 1) rec.w++; else if (myScore === 0.5) rec.d++; else rec.l++;
   }
+  if (game.train) {
+    // the system counts only if White really got to play the move that defines it
+    const white = chess.history().filter((x, i) => i % 2 === 0).map((x) => x.replace(/[+#]/g, ''));
+    game.train.played = white.includes(kidSystem(game.train.system).key);
+  }
+  if (game.train && game.train.reached && game.train.played) {
+    const rec = store.training.kid[game.train.system] || (store.training.kid[game.train.system] = { n: 0, w: 0, d: 0, l: 0 });
+    rec.n++;
+    if (myScore === 1) rec.w++; else if (myScore === 0.5) rec.d++; else rec.l++;
+  }
   game.over = { result, reason, myScore, delta };
   saveStore();
   renderAll();
@@ -349,6 +395,37 @@ function pgnText() {
 }
 
 /* ---------------------------------------------------------- engine's turn */
+
+// In opening training White first builds the chosen system, one move at a time.
+// The script stops for good as soon as Black leaves the King's Indian (…d5 or a capture),
+// or when the next set-up move would leave something hanging.
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+function leavesSomethingHanging(c) {
+  for (const m of c.moves({ verbose: true })) {
+    if (!m.captured) continue;
+    if (VALUE[m.captured] > VALUE[m.piece]) return true;
+    c.move({ from: m.from, to: m.to, promotion: m.promotion });
+    const defended = c.moves({ verbose: true }).some((x) => x.to === m.to && x.captured);
+    c.undo();
+    if (!defended) return true;
+  }
+  return false;
+}
+function trainMove() {
+  const t = game.train;
+  if (!t || t.done || game.me !== 'b') return null;
+  const sys = kidSystem(t.system);
+  const hist = chess.history();
+  const white = hist.filter((x, i) => i % 2 === 0).map((x) => x.replace(/[+#]/g, ''));
+  const black = hist.filter((x, i) => i % 2 === 1);
+  const next = sys && sys.moves.find((m) => !white.includes(m));
+  if (!next || black.some((x) => x.startsWith('d5') || x.includes('x'))) { t.done = true; return null; }
+  const probe = new Chess(chess.fen());
+  let res;
+  try { res = probe.move(next); } catch (e) { t.done = true; return null; }
+  if (leavesSomethingHanging(probe)) { t.done = true; return null; }
+  return res.lan;
+}
 
 // Opening moves come from fics15.bin, the Lucas Chess book built from games of club players.
 // A move is chosen by how often it was played; rare oddities (under 3% of the main move) are left out.
@@ -398,7 +475,7 @@ async function engineTurn() {
 
   await bookReady;
   if (token !== turnToken) return;
-  let lan = bookMove();
+  let lan = trainMove() || bookMove();
   let fromBook = !!lan;
   let info = { score: null, changes: 0 };
   if (!lan) {
@@ -646,7 +723,7 @@ function renderSides() {
   const top = $('topNote');
   top.textContent = game.over ? '' : (engToMove ? 'חושב' : rankOf(m.elo));
   top.classList.toggle('thinking', engToMove);
-  $('botNote').textContent = game.over ? '' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
+  $('botNote').textContent = game.over ? '' : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
   renderClocks();
 }
 
@@ -689,14 +766,21 @@ function showResult() {
   const o = game.over, m = byId[game.opp];
   const head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו';
   const d = o.delta;
-  const rating = d === null
+  const tr = game.train;
+  const rating = tr
+    ? (tr.reached && tr.played
+      ? `<p class="sub">הלבן שיחק: <b>${esc(kidSystem(tr.system).label)}</b>. המשחק נרשם ביומן האימון.</p>`
+      : tr.reached
+      ? `<p class="sub">הלבן התכוון לשיטה "${esc(kidSystem(tr.system).label)}" אבל נאלץ לסטות ממנה, ולכן המשחק לא נרשם ביומן.</p>`
+      : '<p class="sub">המשחק לא הגיע למבנה של ההגנה ההודית של המלך (פרש f6, רגלי g6, רץ g7, רגלי d6), ולכן לא נרשם ביומן.</p>')
+    : d === null
     ? '<p class="sub">משחק ידידותי, הדירוג לא השתנה.</p>'
     : `<p class="sub">הדירוג שלך: <b class="num">${store.rating}</b> <span class="delta num ${d >= 0 ? 'up' : 'down'}">(${d >= 0 ? '+' : ''}${d})</span></p>`;
   const veil = openSheet(`<h2 class="result-big">${head}</h2>
     <p class="sub">מול <span class="ltr">${esc(m.name)}</span> · ${esc(o.reason)} · <span class="num">${o.result}</span></p>${rating}
     <div class="row"><button class="btn primary" data-a="again" type="button">משחק חוזר</button><button class="btn" data-a="club" type="button">למועדון</button></div>
     <div class="row"><button class="btn" data-a="pgn" type="button">העתקת המשחק (PGN)</button><button class="btn" data-a="look" type="button">הצגת הלוח</button></div>`);
-  veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); openSetup(m.id); };
+  veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); if (game.train) openTraining(); else openSetup(m.id); };
   veil.querySelector('[data-a=club]').onclick = () => { veil.remove(); leaveGame(); };
   veil.querySelector('[data-a=look]').onclick = () => veil.remove();
   veil.querySelector('[data-a=pgn]').onclick = async () => {
@@ -751,6 +835,30 @@ function openSetup(id) {
     closeSheets();
     newGame(id, v);
   };
+}
+
+function openTraining() {
+  const v = { system: store.prefs.trainSystem, opp: byId[store.prefs.trainOpp] ? store.prefs.trainOpp : 'cinnamon', tc: store.prefs.tc, pace: store.prefs.pace };
+  const systems = [{ id: 'any', label: 'אקראי' }, { id: 'least', label: 'הכי פחות ששיחקתי' }, ...KID_SYSTEMS];
+  if (!systems.some((x) => x.id === v.system)) v.system = 'any';
+  const log = KID_SYSTEMS.filter((x) => store.training.kid[x.id]).map((x) => {
+    const r = store.training.kid[x.id];
+    const games = r.n === 1 ? 'משחק אחד' : `<span class="num">${r.n}</span> משחקים`;
+    return `<li>${esc(x.label)}: ${games}, <span class="num">+${r.w} =${r.d} −${r.l}</span></li>`;
+  }).join('');
+  const open = store.game && !store.game.over;
+  const veil = openSheet(`<h2>אימון: ההגנה ההודית של המלך</h2>
+    <p class="sub">אתה בשחור. בנה את המערך: <span class="ltr">Nf6, g6, Bg7, d6</span> והצרחה. הלבן פותח ב-<span class="ltr">d4</span> ונבנה מולך באחת השיטות. המשחק ידידותי ולא משפיע על הדירוג.</p>
+    <div class="field"><span>שיטת הלבן</span>${seg('system', systems, v.system)}</div>
+    <div class="field"><span>יריב האימון, לפי מד כושר</span>${seg('opp', MEMBERS.map((m) => ({ id: m.id, label: String(m.elo) })), v.opp)}</div>
+    <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
+    <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
+    <div class="credits"><b>יומן האימון</b>${log ? `<ul>${log}</ul>` : '<span>עוד לא שיחקת משחק אימון.</span>'}</div>
+    ${open ? '<p class="sub" style="margin:0">יש משחק פתוח. משחק חדש יסגור אותו בלי תוצאה.</p>' : ''}
+    <div class="row"><button class="btn" data-a="cancel" type="button">ביטול</button><button class="btn primary" data-a="go" type="button">התחלת האימון</button></div>`);
+  wireSegs(veil, v);
+  veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
+  veil.querySelector('[data-a=go]').onclick = () => { closeSheets(); newGame(v.opp, { ...v, train: true }); };
 }
 
 function openGameSettings() {
@@ -820,6 +928,7 @@ function start(hotData) {
   $('members').addEventListener('click', (e) => { const b = e.target.closest('.member'); if (b) openSetup(b.dataset.id); });
   $('btnResume').onclick = enterGame;
   $('btnAbout').onclick = openAbout;
+  $('btnTrainKid').onclick = openTraining;
   $('btnRating').onclick = openRating;
   $('btnDraw').onclick = offerDraw;
   $('btnResign').onclick = resign;
