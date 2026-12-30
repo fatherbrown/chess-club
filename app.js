@@ -1,4 +1,5 @@
 import { Chess } from './chess.js';
+import { loadBook, bookMoves } from './book.js';
 
 /* ------------------------------------------------------------------ data */
 
@@ -349,8 +350,22 @@ function pgnText() {
 
 /* ---------------------------------------------------------- engine's turn */
 
+// Opening moves come from fics15.bin, the Lucas Chess book built from games of club players.
+// A move is chosen by how often it was played; rare oddities (under 3% of the main move) are left out.
+let bookReady = null;
 function bookMove() {
   const n = game.moves.length;
+  if (n < 30) {
+    const found = bookMoves(chess.fen());
+    if (found.length) {
+      const top = Math.max(...found.map((m) => m.weight));
+      const usual = found.filter((m) => m.weight >= top * 0.03);
+      let r = Math.random() * usual.reduce((sum, m) => sum + m.weight, 0);
+      for (const m of usual) { r -= m.weight; if (r <= 0) return m.lan; }
+      return usual[0].lan;
+    }
+  }
+  // If the book file could not be loaded, a few built-in lines still give some variety.
   if (n >= 10) return null;
   const options = [];
   for (const line of BOOK) {
@@ -381,6 +396,8 @@ async function engineTurn() {
   const prev = chess.history({ verbose: true }).pop();
   const remaining = hasClock() ? g.clock[engColor()] : Infinity;
 
+  await bookReady;
+  if (token !== turnToken) return;
   let lan = bookMove();
   let fromBook = !!lan;
   let info = { score: null, changes: 0 };
@@ -759,7 +776,7 @@ function openAbout() {
     <div class="credits">
       <p>היריבים הם מנועי שחמט מתוך האוסף של <a href="https://lucaschess.pythonanywhere.com/" target="_blank" rel="noopener">Lucas Chess</a> (Lucas Monge, רישיון GPL v3), שהומרו לריצה בדפדפן. קוד המקור והשינויים שנעשו בהמרה מפורטים בקובץ README שבמאגר האתר. הדירוגים הם אלה שמופיעים ב-Lucas Chess. בטלפון המנועים מחשבים לאט יותר מבמחשב, ולכן בפועל הם עשויים להיות מעט חלשים יותר.</p>
       <ul>${MEMBERS.map((m) => `<li><a class="ltr" href="${m.url}" target="_blank" rel="noopener">${esc(m.name)} ${esc(m.ver)}</a> · <span class="ltr">${esc(m.author)}</span>${m.lic ? ` · <span class="ltr">${m.lic}</span>` : ''}</li>`).join('')}</ul>
-      <p>הכלים הם ערכת Cburnett (Colin M.L. Burnett) כפי שהיא מופצת עם Lucas Chess. חוקי המשחק: ספריית <span class="ltr">chess.js</span>.</p>
+      <p>הכלים הם ערכת Cburnett (Colin M.L. Burnett) כפי שהיא מופצת עם Lucas Chess. ספר הפתיחות הוא fics15 של Lucas Chess, שנבנה ממשחקים של שחקני מועדון. חוקי המשחק: ספריית <span class="ltr">chess.js</span>.</p>
       <p>הדירוג והתוצאות נשמרים בדפדפן הזה בלבד.</p>
     </div>
     <div class="row"><button class="btn primary" data-a="ok" type="button">סגירה</button></div>`).querySelector('[data-a=ok]').onclick = closeSheets;
@@ -809,6 +826,7 @@ function start(hotData) {
   $('btnUndo').onclick = undo;
   $('btnLeave').onclick = leaveGame;
   $('btnGameSettings').onclick = openGameSettings;
+  bookReady = loadBook('book/fics15.bin');
   setInterval(tick, 100);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveStore(); });
   window.claude?.hot?.snapshot?.(() => store);

@@ -36,5 +36,6 @@ Build flags: `-O3 -DNDEBUG -sMODULARIZE=1 -sEXPORT_NAME=EngineModule -sALLOW_MEM
 ## Other parts
 
 - Piece images: the Cburnett set by Colin M.L. Burnett, as distributed with Lucas Chess.
+- Opening book: `fics15.bin` from Lucas Chess (Polyglot format), built from games of club players.
 - Rules and move generation: [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 (BSD 2-Clause).
 - App code (`index.html`, `app.js`, `worker.js`, `sw.js`): GPL v3, see `COPYING-GPL3.txt`.
