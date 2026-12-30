@@ -448,6 +448,59 @@ function onSquare(sq) {
   renderBoard();
 }
 
+// Dragging a piece with a finger or the mouse. A plain tap is left to the click handler.
+let drag = null;
+let suppressClickUntil = 0;
+function wireDrag() {
+  const board = $('board');
+  board.addEventListener('pointerdown', (e) => {
+    if (!game || game.over || chess.turn() !== game.me || e.button > 0) return;
+    const el = e.target.closest('.sq');
+    if (!el) return;
+    const p = chess.get(el.dataset.sq);
+    if (!p || p.color !== game.me) return;
+    drag = { sq: el.dataset.sq, el, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, touch: e.pointerType === 'touch' };
+  });
+  board.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+      const img = drag.el.querySelector('img');
+      if (!img) { drag = null; return; }
+      selected = drag.sq;
+      renderBoard();
+      drag.size = drag.el.getBoundingClientRect().width * (drag.touch ? 1.6 : 1.15);
+      const g = img.cloneNode();
+      g.className = 'ghost';
+      g.style.width = g.style.height = drag.size + 'px';
+      document.body.append(g);
+      drag.ghost = g;
+      drag.el.classList.add('lifting');
+      try { board.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    drag.ghost.style.left = e.clientX - drag.size / 2 + 'px';
+    drag.ghost.style.top = e.clientY - drag.size * (drag.touch ? 0.95 : 0.5) + 'px';   // above the finger, so it stays visible
+    e.preventDefault();
+  });
+  const end = (e, cancelled) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.ghost) return;
+    d.ghost.remove();
+    d.el.classList.remove('lifting');
+    suppressClickUntil = performance.now() + 60;
+    const under = cancelled ? null : document.elementFromPoint(e.clientX, e.clientY);
+    const to = under && under.closest && under.closest('.sq') ? under.closest('.sq').dataset.sq : null;
+    const options = to && game && !game.over ? chess.moves({ square: d.sq, verbose: true }).filter((m) => m.to === to) : [];
+    if (!options.length) return renderBoard();           // dropped elsewhere: the piece stays selected
+    if (options.some((m) => m.promotion)) return askPromotion(d.sq, to);
+    playerMove({ from: d.sq, to });
+  };
+  board.addEventListener('pointerup', (e) => end(e, false));
+  board.addEventListener('pointercancel', (e) => end(e, true));
+}
+
 function playerMove(mv) {
   const res = applyMove(mv);
   if (res && !game.over) engineTurn();
@@ -745,7 +798,8 @@ function tick() {
 
 function start(hotData) {
   loadStore(hotData);
-  $('board').addEventListener('click', (e) => { const b = e.target.closest('.sq'); if (b) onSquare(b.dataset.sq); });
+  $('board').addEventListener('click', (e) => { if (performance.now() < suppressClickUntil) return; const b = e.target.closest('.sq'); if (b) onSquare(b.dataset.sq); });
+  wireDrag();
   $('members').addEventListener('click', (e) => { const b = e.target.closest('.member'); if (b) openSetup(b.dataset.id); });
   $('btnResume').onclick = enterGame;
   $('btnAbout').onclick = openAbout;
