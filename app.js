@@ -288,6 +288,8 @@ let review = null;       // set while a finished game is being analysed
 let park = null;         // the park scene, created the first time a park game opens
 // In the park the opponent is the old man, whichever engine plays for him.
 const oppName = (g) => (g.park ? 'הזקן' : byId[g.opp].name);
+// A park game can also be shown on the ordinary board (game.plain) and switched back.
+const inPark = () => !!(game && game.park && !game.plain && park);
 const lanMove = (lan) => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
 const sqEls = {};
 
@@ -403,6 +405,23 @@ function rememberPosition(fen, me, name) {
   saveStore();
 }
 
+// Shows a park game either in the park or on the ordinary board.
+function showParkView() {
+  const on = !!(game && game.park && !game.plain);
+  $('game').classList.toggle('park', on);
+  $('parkCanvas').hidden = !on;
+  if (park) { if (on) park.start(); else park.stop(); }
+  $('btnParkView').hidden = !(game && game.park);
+  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : 'חזרה לפארק';
+}
+function toggleParkView() {
+  if (!game || !game.park) return;
+  game.plain = !game.plain;
+  saveStore();
+  showParkView();
+  renderAll();
+}
+
 function enterGame() {
   game = store.game;
   chess = startChess(game);
@@ -414,13 +433,12 @@ function enterGame() {
   engineBusy = false;
   $('lobby').hidden = true;
   $('game').hidden = false;
-  $('game').classList.toggle('park', !!game.park);
-  $('parkCanvas').hidden = !game.park;
   if (game.park) {
     if (!park) park = createPark($('parkCanvas'), $('parkBubble'));
     park.newScene();
-    park.start();
-  } else if (park) park.stop();
+  }
+  showParkView();
+  if (inPark() && !game.over && game.moves.length === 0) setTimeout(() => { if (inPark() && !game.over) park.joke(); }, 1800);
   buildBoard();
   turnStart = performance.now();
   renderAll();
@@ -435,6 +453,7 @@ function leaveGame() {
   }
   endReview();
   if (park) park.stop();
+  $('btnParkView').hidden = true;
   turnToken++;
   stopEngine();
   engineBusy = false;
@@ -470,7 +489,7 @@ function applyMove(mv) {
     if (is('f6', 'n') && is('g6', 'p') && is('g7', 'b') && is('d6', 'p')) game.train.reached = true;
   }
   moveSound(!!res.captured);
-  if (game.park && park) park.move(res.from, res.to, res.color === 'w' ? res.piece.toUpperCase() : res.piece, chess.fen().split(' ')[0], side !== game.me);
+  if (inPark()) park.move(res.from, res.to, res.color === 'w' ? res.piece.toUpperCase() : res.piece, chess.fen().split(' ')[0], side !== game.me);
   selected = null;
   checkEnd();
   saveStore();
@@ -522,7 +541,7 @@ function endGame(result, reason) {
     }
   }
   game.over = { result, reason, myScore, delta };
-  if (game.park && park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
+  if (inPark()) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
   saveStore();
   renderAll();
   setTimeout(showResult, 500);
@@ -790,8 +809,10 @@ function wireDrag() {
       selected = drag.sq;
       renderBoard();
       drag.size = drag.el.getBoundingClientRect().width * (drag.touch ? 1.6 : 1.15);
-      const g = img.cloneNode();
-      g.className = 'ghost';
+      const held = chess.get(drag.sq);
+      const g = inPark() ? park.pieceImage(held.color === 'w' ? held.type.toUpperCase() : held.type) : img.cloneNode();
+      g.className = inPark() ? 'ghost pix' : 'ghost';
+      if (inPark()) park.lift(drag.sq);
       g.style.width = g.style.height = drag.size + 'px';
       document.body.append(g);
       drag.ghost = g;
@@ -809,6 +830,7 @@ function wireDrag() {
     if (!d.ghost) return;
     d.ghost.remove();
     d.el.classList.remove('lifting');
+    if (park) park.lift(null);
     suppressClickUntil = performance.now() + 60;
     const under = cancelled ? null : document.elementFromPoint(e.clientX, e.clientY);
     const to = under && under.closest && under.closest('.sq') ? under.closest('.sq').dataset.sq : null;
@@ -929,7 +951,7 @@ function renderBoard() {
     el.classList.toggle('cap', !!t && !!p);
     el.classList.toggle('chk', checkSq === sq);
   }
-  if (game && game.park && park) park.setPosition(c.fen().split(' ')[0], game.me === 'b');
+  if (inPark()) park.setPosition(c.fen().split(' ')[0], game.me === 'b');
 }
 
 function renderMoves() {
@@ -951,14 +973,14 @@ function renderMoves() {
 function renderSides() {
   if (!game) return;
   const m = byId[game.opp];
-  $('topName').innerHTML = m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${m.elo})</span>` : esc(m.name);
+  $('topName').innerHTML = game.park ? `הזקן <span class="num">(${m.elo})</span>` : m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${m.elo})</span>` : esc(m.name);
   $('botName').innerHTML = `אתה <span class="num">(${store.rating})</span>`;
   const engToMove = !game.over && chess.turn() === engColor();
   const top = $('topNote');
   top.textContent = game.over ? '' : engToMove ? 'חושב' : game.drill ? (GOAL_LABEL[game.drill.goal] || 'משחק חופשי') : rankOf(m.elo);
   top.classList.toggle('thinking', engToMove);
   $('botNote').textContent = game.over ? '' : game.park ? (game.me === 'w' ? 'לבן · משחק בפארק' : 'שחור · משחק בפארק') : game.drill ? (game.me === 'w' ? 'לבן · ' : 'שחור · ') + game.drill.title : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
-  if (game.park && park) park.setThinking(engToMove);
+  if (inPark()) park.setThinking(engToMove);
   renderClocks();
 }
 
@@ -966,7 +988,7 @@ function renderClocks() {
   if (!game) return;
   const show = hasClock();
   $('topClock').hidden = $('botClock').hidden = !show;
-  $('parkClockTop').hidden = $('parkClockBot').hidden = !show || !game.park;
+  $('parkClockTop').hidden = $('parkClockBot').hidden = !show || !inPark();
   if (!show) return;
   const turn = chess.turn();
   const running = !game.over;
@@ -1220,6 +1242,7 @@ function renderLobby() {
     resume.hidden = false;
     resume.innerHTML = `חזרה למשחק הפתוח מול <span class="ltr">${esc(oppName(store.game))}</span> (מהלך <span class="num">${Math.floor(store.game.moves.length / 2) + 1}</span>)`;
   } else resume.hidden = true;
+  $('btnCloseGame').hidden = resume.hidden;
   const solved = DRILLS.filter((x) => store.boris[x.id] && store.boris[x.id].solved).length;
   $('borisScore').innerHTML = `הוכחת <span class="num">${solved}/${DRILLS.length}</span>`;
   $('members').innerHTML = MEMBERS.map((m) => {
@@ -1487,6 +1510,13 @@ function start(hotData) {
   $('btnTrainKid').onclick = openTraining;
   $('btnBoris').onclick = openBoris;
   $('btnPark').onclick = openPark;
+  $('btnParkView').onclick = toggleParkView;
+  $('btnCloseGame').onclick = () => {
+    const veil = openSheet(`<h2>לסגור את המשחק הפתוח?</h2><p class="sub">המשחק יימחק בלי תוצאה, והדירוג לא ישתנה.</p>
+      <div class="row"><button class="btn" data-a="no" type="button">להשאיר</button><button class="btn primary" data-a="yes" type="button">לסגור את המשחק</button></div>`);
+    veil.querySelector('[data-a=no]').onclick = () => veil.remove();
+    veil.querySelector('[data-a=yes]').onclick = () => { veil.remove(); store.game = null; saveStore(); renderLobby(); };
+  };
   $('rvBoris').onclick = reviewToBoris;
   $('btnRating').onclick = openRating;
   $('btnDraw').onclick = offerDraw;

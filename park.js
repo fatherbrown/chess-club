@@ -2,7 +2,7 @@
 // computer games. It only draws. The game itself (rules, opponent, clocks) lives in app.js,
 // which tells the scene what position to show and when a piece moves.
 export function createPark(cv, bubble) {
-const g = cv.getContext('2d');
+let g = cv.getContext('2d');
 
 // ---------------------------------------------------------------- canvas and palette
 const W = 200, H = 320;
@@ -58,7 +58,7 @@ const PIECE = {
 // ---------------------------------------------------------------- the board on the table
 // The position comes from the real game: setPosition() for a jump, move() to slide one piece.
 const SQ = 16, BX = 36, BY = 118;                      // square size and board origin on the canvas
-let board = {}, sig = '', flip = false, moving = null;
+let board = {}, sig = '', flip = false, moving = null, lifted = null;
 const sqXY = (sq) => { const f = sq.charCodeAt(0) - 97, r = +sq[1] - 1; return [BX + (flip ? 7 - f : f) * SQ, BY + (flip ? r : 7 - r) * SQ]; };
 function readPlacement(placement) {
   const out = {};
@@ -122,6 +122,8 @@ const JOKES = [
   'אני רק פנסיונר שאוהב שחמט. ויונים.',
   'בזמני, על פתיחה כזאת היו שולחים אותך רחוק מאוד.',
   'אל תדאג, אף אחד לא מקשיב. חוץ מהספסל.',
+  'אני מתגעגע אל יוליוס רוזנברג.',
+  'מחר אני יוצא לדוג עם סמיילי.',
 ];
 let bubbleUntil = 0;
 function say(text) { bubble.textContent = text; bubble.hidden = false; bubbleUntil = T + 70; }
@@ -178,7 +180,7 @@ function stepActors() {
   if (T % 700 === 430) startSaucer();
   if (T % 460 === 150) startMole();
   if (T % 380 === 90) startWind();
-  if (T % 300 === 200 && bubble.hidden) say(JOKES[Math.floor(Math.random() * JOKES.length)]);
+  if (T % 260 === 200 && bubble.hidden) say(JOKES[Math.floor(Math.random() * JOKES.length)]);
   if (!bubble.hidden && T > bubbleUntil) bubble.hidden = true;
 }
 
@@ -230,7 +232,7 @@ function person(x, y, look, back, walking) {
 function drawBoard() {
   rect(BX - 2, BY - 2, SQ * 8 + 4, SQ * 8 + 4, 'k');
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) rect(BX + f * SQ, BY + r * SQ, SQ, SQ, (f + r) % 2 ? '#a9743a' : '#d6cfb8');
-  for (const sq in board) { const [x, y] = sqXY(sq); drawPiece(board[sq], x, y); }
+  for (const sq in board) { if (sq === lifted) continue; const [x, y] = sqXY(sq); drawPiece(board[sq], x, y); }
   if (moving) {
     const k = moving.t / 8;
     const [x0, y0] = sqXY(moving.from), [x1, y1] = sqXY(moving.to);
@@ -369,6 +371,17 @@ return {
     if (byOldMan) oldMan.reach = 10; else kid.reach = 10;
   },
   setThinking(on) { oldMan.thinking = on; },
+  // a piece being dragged is hidden on the table and follows the finger as its own small picture
+  lift(sq) { lifted = sq; },
+  pieceImage(ch) {
+    const c = document.createElement('canvas');
+    c.width = c.height = SQ;
+    const scene = g;
+    g = c.getContext('2d');
+    drawPiece(ch, 0, 0);
+    g = scene;
+    return c;
+  },
   say,
   joke() { say(JOKES[Math.floor(Math.random() * JOKES.length)]); },
 };
