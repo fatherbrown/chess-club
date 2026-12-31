@@ -36,6 +36,7 @@ Build flags: `-O3 -DNDEBUG -sMODULARIZE=1 -sEXPORT_NAME=EngineModule -sALLOW_MEM
 ## Other parts
 
 - Piece images: the Cburnett set by Colin M.L. Burnett, as distributed with Lucas Chess.
+- Analysis engine: Stockfish 19, the single-threaded "lite" build of [stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL v3), unmodified.
 - Opening book: `fics15.bin` from Lucas Chess (Polyglot format), built from games of club players.
 - Rules and move generation: [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 (BSD 2-Clause).
 - App code (`index.html`, `app.js`, `worker.js`, `sw.js`): GPL v3, see `COPYING-GPL3.txt`.

@@ -105,6 +105,18 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .actions button:disabled{opacity:.4}
 .ghost{position:fixed;z-index:30;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
 .sq.lifting img{opacity:.25}
+.sq.best::before{content:"";position:absolute;inset:0;background:rgba(70,140,220,.55)}
+.moves span[data-ply]{cursor:pointer}
+.m-blunder{color:var(--danger)}.m-mistake{color:#e0a458}.m-inaccuracy{color:#d8d27a}
+#reviewBar{display:flex;flex-direction:column;gap:8px}
+#evalGraph{width:100%;height:60px;border:1px solid var(--line);border-radius:8px;display:block;cursor:pointer}
+#evalGraph .g-bg{fill:#22302c}#evalGraph .g-area{fill:var(--ivory)}#evalGraph .g-line{fill:none;stroke:var(--brass);stroke-width:.5;vector-effect:non-scaling-stroke}
+#evalGraph .g-mid{stroke:#6d7f77;stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3}
+#evalGraph .g-cur{stroke:#4a90d9;stroke-width:2;vector-effect:non-scaling-stroke}#evalGraph .g-dot{fill:var(--danger)}
+.reviewnav{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.reviewnav.two{direction:rtl;grid-template-columns:repeat(2,1fr)}
+.reviewnav button{background:var(--felt);border:1px solid var(--line);border-radius:8px;padding:10px 4px;font-size:15px;font-weight:600}
+.reviewnav button:disabled{opacity:.4}
 .promo{display:flex;gap:8px;justify-content:center;direction:ltr}
 .promo button{width:64px;height:64px;border-radius:10px;border:1px solid #c9bfa6;background:#fbf7ec;padding:4px}
 .promo img{width:100%;height:100%}
@@ -163,12 +175,27 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
   </div>
   <div class="moves" id="moves" aria-label="רשימת המהלכים"></div>
   <div class="status" id="status" role="status"></div>
-  <div class="actions">
+  <div class="actions" id="gameActions">
     <button id="btnDraw" type="button">הצעת תיקו</button>
     <button id="btnResign" type="button">כניעה</button>
     <button id="btnUndo" type="button">החזרת מהלך</button>
     <button id="btnLeave" type="button">למועדון</button>
   </div>
+  <div id="reviewBar" hidden>
+    <svg id="evalGraph" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="גרף ההערכה לאורך המשחק"></svg>
+    <div class="reviewnav">
+      <button id="rvFirst" type="button" aria-label="לתחילת המשחק">⏮</button>
+      <button id="rvPrev" type="button" aria-label="מסע אחורה">◀</button>
+      <button id="rvNext" type="button" aria-label="מסע קדימה">▶</button>
+      <button id="rvLast" type="button" aria-label="לסוף המשחק">⏭</button>
+    </div>
+    <div class="reviewnav two">
+      <button id="rvBest" type="button">המסע העדיף</button>
+      <button id="rvClose" type="button">סיום הניתוח</button>
+    </div>
+    <div class="status" id="reviewSummary"></div>
+  </div>
+  <button class="linkbtn" id="btnAnalyze" type="button" style="align-self:center" hidden>ניתוח המשחק</button>
   <button class="linkbtn" id="btnGameSettings" type="button" style="align-self:center">קצב התגובה של היריב</button>
 </main>
 

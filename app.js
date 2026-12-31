@@ -1,5 +1,6 @@
 import { Chess } from './chess.js';
 import { loadBook, bookMoves } from './book.js';
+import { evaluate, stopStrong } from './strong.js';
 
 /* ------------------------------------------------------------------ data */
 
@@ -243,6 +244,8 @@ let selected = null;
 let turnToken = 0;       // invalidates a pending engine turn
 let engineBusy = false;
 let lastTickSec = -1;
+let review = null;       // set while a finished game is being analysed
+const lanMove = (lan) => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
 const sqEls = {};
 
 const engColor = () => (game.me === 'w' ? 'b' : 'w');
@@ -284,6 +287,7 @@ function enterGame() {
   chess = new Chess();
   for (const lan of game.moves) chess.move({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
   selected = null;
+  endReview();
   turnToken++;
   stopEngine();
   engineBusy = false;
@@ -301,6 +305,7 @@ function leaveGame() {
     chargeClock();
     saveStore();
   }
+  endReview();
   turnToken++;
   stopEngine();
   engineBusy = false;
@@ -688,16 +693,18 @@ function buildBoard() {
 }
 
 function renderBoard() {
-  const hist = chess.history({ verbose: true });
+  const c = review ? review.chess : chess;       // while analysing, the board shows the reviewed position
+  const hist = c.history({ verbose: true });
   const last = hist[hist.length - 1];
-  const targets = selected ? chess.moves({ square: selected, verbose: true }) : [];
+  const targets = selected && !review ? c.moves({ square: selected, verbose: true }) : [];
+  const best = review && review.bestSquares ? review.bestSquares : [];
   let checkSq = null;
-  if (chess.inCheck()) {
-    for (const row of chess.board()) for (const p of row) if (p && p.type === 'k' && p.color === chess.turn()) checkSq = p.square;
+  if (c.inCheck()) {
+    for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === c.turn()) checkSq = p.square;
   }
   for (const sq in sqEls) {
     const el = sqEls[sq];
-    const p = chess.get(sq);
+    const p = c.get(sq);
     const want = p ? p.color + p.type : '';
     if (el.dataset.p !== want) {
       const old = el.querySelector('img');
@@ -712,8 +719,9 @@ function renderBoard() {
       el.dataset.p = want;
     }
     const t = targets.find((m) => m.to === sq);
-    el.classList.toggle('last', !!last && (last.from === sq || last.to === sq));
-    el.classList.toggle('sel', selected === sq);
+    el.classList.toggle('last', !!last && !best.length && (last.from === sq || last.to === sq));
+    el.classList.toggle('best', best.includes(sq));
+    el.classList.toggle('sel', !review && selected === sq);
     el.classList.toggle('tgt', !!t);
     el.classList.toggle('cap', !!t && !!p);
     el.classList.toggle('chk', checkSq === sq);
@@ -722,14 +730,18 @@ function renderBoard() {
 
 function renderMoves() {
   const hist = chess.history();
+  const cur = review ? review.idx : hist.length;
   let html = '';
   hist.forEach((san, i) => {
     if (i % 2 === 0) html += `<span class="n">${i / 2 + 1}.</span>`;
-    html += `<span class="${i === hist.length - 1 ? 'cur' : ''}">${esc(san)}</span>`;
+    const mark = review && review.marks[i + 1] ? ` m-${review.marks[i + 1]}` : '';
+    html += `<span data-ply="${i + 1}" class="${i + 1 === cur ? 'cur' : ''}${mark}">${esc(san)}</span>`;
   });
   const el = $('moves');
   el.innerHTML = html || '<span class="n">המשחק עוד לא התחיל</span>';
-  el.scrollLeft = el.scrollWidth;
+  const now = el.querySelector('.cur');
+  if (review && now) now.scrollIntoView({ block: 'nearest', inline: 'center' });
+  else el.scrollLeft = el.scrollWidth;
 }
 
 function renderSides() {
@@ -764,6 +776,11 @@ function renderClocks() {
 }
 
 function renderStatus() {
+  $('btnAnalyze').hidden = !game.over || !!review;
+  $('btnGameSettings').hidden = !!game.over;
+  $('gameActions').hidden = !!review;
+  $('reviewBar').hidden = !review;
+  if (review) return renderReview();
   let text = '';
   if (game.over) {
     const o = game.over;
@@ -797,10 +814,10 @@ function showResult() {
   const veil = openSheet(`<h2 class="result-big">${head}</h2>
     <p class="sub">מול <span class="ltr">${esc(m.name)}</span> · ${esc(o.reason)} · <span class="num">${o.result}</span></p>${rating}
     <div class="row"><button class="btn primary" data-a="again" type="button">משחק חוזר</button><button class="btn" data-a="club" type="button">למועדון</button></div>
-    <div class="row"><button class="btn" data-a="pgn" type="button">העתקת המשחק (PGN)</button><button class="btn" data-a="look" type="button">הצגת הלוח</button></div>`);
+    <div class="row"><button class="btn" data-a="review" type="button">ניתוח המשחק</button><button class="btn" data-a="pgn" type="button">העתקת המשחק (PGN)</button></div>`);
   veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); if (game.train) openTraining(); else openSetup(m.id); };
   veil.querySelector('[data-a=club]').onclick = () => { veil.remove(); leaveGame(); };
-  veil.querySelector('[data-a=look]').onclick = () => veil.remove();
+  veil.querySelector('[data-a=review]').onclick = () => { veil.remove(); startReview(); };
   veil.querySelector('[data-a=pgn]').onclick = async () => {
     const text = pgnText();
     try { await navigator.clipboard.writeText(text); toast('המשחק הועתק'); }
@@ -810,6 +827,131 @@ function showResult() {
       v2.querySelector('textarea').select();
     }
   };
+}
+
+/* ---------------------------------------------------------------- review */
+
+// Chance of winning (0-100) for a centipawn score, the usual logistic curve.
+const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+const MARK_LABEL = { blunder: 'טעות גסה', mistake: 'טעות', inaccuracy: 'אי-דיוק' };
+function evalText(ev) {
+  if (!ev) return '';
+  if (ev.mate !== null && ev.mate !== undefined) return ev.mate === 0 ? '#' : '#' + Math.abs(ev.mate) + (ev.mate > 0 ? ' ללבן' : ' לשחור');
+  return (ev.cp > 0 ? '+' : ev.cp < 0 ? '−' : '') + (Math.abs(ev.cp) / 100).toFixed(1);
+}
+
+function startReview() {
+  if (!game || !game.over || review) return;
+  closeSheets();
+  const lans = game.moves.slice();
+  review = { lans, sans: chess.history(), idx: lans.length, evals: new Array(lans.length + 1).fill(null), marks: {}, done: 0, chess: new Chess(), bestSquares: null };
+  reviewGo(review.idx);
+  runReview(review);
+}
+
+function endReview() {
+  if (!review) return;
+  review = null;
+  stopStrong();
+}
+
+async function runReview(r) {
+  const c = new Chess();
+  for (let i = 0; i <= r.lans.length; i++) {
+    if (i > 0) c.move(lanMove(r.lans[i - 1]));
+    let ev;
+    if (c.isCheckmate()) ev = { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null, bestSan: null };
+    else if (c.isStalemate() || c.isInsufficientMaterial()) ev = { cp: 0, mate: null, best: null, bestSan: null };
+    else {
+      let res;
+      try { res = await evaluate('position startpos' + (i ? ' moves ' + r.lans.slice(0, i).join(' ') : ''), 350); }
+      catch (e) { if (review === r) { r.failed = true; renderReview(); } return; }
+      if (review !== r) return;
+      const sign = c.turn() === 'w' ? 1 : -1;          // the engine scores for the side to move; keep White's view
+      const sc = res.score || { type: 'cp', value: 0 };
+      const cp = sc.type === 'mate' ? Math.sign(sc.value) * (10000 - Math.abs(sc.value)) : sc.value;
+      let bestSan = null;
+      try { bestSan = new Chess(c.fen()).move(lanMove(res.best)).san; } catch (e) {}
+      ev = { cp: sign * cp, mate: sc.type === 'mate' ? sign * sc.value : null, best: res.best, bestSan };
+    }
+    r.evals[i] = ev;
+    r.done = i + 1;
+    if (i > 0 && r.evals[i - 1]) {
+      // how much of the mover's winning chances the move gave away
+      const mover = i % 2 === 1 ? 1 : -1;
+      const loss = winPct(mover * r.evals[i - 1].cp) - winPct(mover * ev.cp);
+      if (r.lans[i - 1] !== r.evals[i - 1].best) {
+        if (loss >= 15) r.marks[i] = 'blunder'; else if (loss >= 10) r.marks[i] = 'mistake'; else if (loss >= 5) r.marks[i] = 'inaccuracy';
+      }
+    }
+    if (i % 4 === 0 || i === r.lans.length) { renderMoves(); renderReview(); }
+  }
+}
+
+function reviewGo(idx) {
+  if (!review) return;
+  review.idx = clamp(idx, 0, review.lans.length);
+  review.bestSquares = null;
+  const c = new Chess();
+  for (let i = 0; i < review.idx; i++) c.move(lanMove(review.lans[i]));
+  review.chess = c;
+  renderBoard(); renderMoves(); renderStatus();
+}
+
+// Shows the position before the current move with the engine's preferred move marked.
+function reviewToggleBest() {
+  if (!review || review.idx === 0) return;
+  const before = review.evals[review.idx - 1];
+  if (!before || !before.best) return;
+  if (review.bestSquares) return reviewGo(review.idx);
+  const c = new Chess();
+  for (let i = 0; i < review.idx - 1; i++) c.move(lanMove(review.lans[i]));
+  review.chess = c;
+  review.bestSquares = [before.best.slice(0, 2), before.best.slice(2, 4)];
+  renderBoard(); renderStatus();
+}
+
+function renderReview() {
+  const r = review, n = r.lans.length, i = r.idx;
+  // status line for the move on the board
+  let text = 'עמדת הפתיחה';
+  if (i > 0) {
+    const no = Math.floor((i - 1) / 2) + 1;
+    text = `<span class="ltr">${no}${i % 2 === 1 ? '.' : '…'} ${esc(r.sans[i - 1])}</span>`;
+    if (r.marks[i]) text += ` · <b class="m-${r.marks[i]}">${MARK_LABEL[r.marks[i]]}</b>`;
+    const before = r.evals[i - 1];
+    if (before && before.bestSan && before.best !== r.lans[i - 1] && (r.marks[i] || r.bestSquares)) text += ` · עדיף <span class="ltr">${esc(before.bestSan)}</span>`;
+  }
+  if (r.evals[i]) text += ` · הערכה <span class="num">${evalText(r.evals[i])}</span>`;
+  if (r.bestSquares) text = 'העמדה לפני המסע, והמסע העדיף מסומן · ' + text;
+  $('status').innerHTML = text;
+  $('rvBest').disabled = !(i > 0 && r.evals[i - 1] && r.evals[i - 1].best && r.evals[i - 1].best !== r.lans[i - 1]);
+  $('rvBest').textContent = r.bestSquares ? 'חזרה למסע ששוחק' : 'המסע העדיף';
+
+  // evaluation graph: White's winning chances over the game
+  const pts = [];
+  for (let k = 0; k <= n; k++) if (r.evals[k]) pts.push([n ? (k / n) * 100 : 0, 30 - winPct(r.evals[k].cp) * 0.3]);
+  let svg = '<rect x="0" y="0" width="100" height="30" class="g-bg"/><line x1="0" y1="15" x2="100" y2="15" class="g-mid"/>';
+  if (pts.length > 1) {
+    const line = pts.map((p) => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ');
+    svg += `<polygon class="g-area" points="0,30 ${line} ${pts[pts.length - 1][0].toFixed(2)},30"/><polyline class="g-line" points="${line}"/>`;
+  }
+  for (const k in r.marks) if (r.marks[k] === 'blunder' && r.evals[k]) svg += `<circle class="g-dot" cx="${((k / n) * 100).toFixed(2)}" cy="${(30 - winPct(r.evals[k].cp) * 0.3).toFixed(2)}" r="0.9"/>`;
+  if (n) svg += `<line class="g-cur" x1="${((i / n) * 100).toFixed(2)}" y1="0" x2="${((i / n) * 100).toFixed(2)}" y2="30"/>`;
+  $('evalGraph').innerHTML = svg;
+
+  // summary
+  const sum = $('reviewSummary');
+  if (r.failed) sum.textContent = 'מנוע הניתוח לא נטען. בדוק את החיבור לרשת ונסה שוב.';
+  else if (r.done <= n) sum.innerHTML = `מנתח… <span class="num">${r.done}/${n + 1}</span>`;
+  else {
+    const count = (mine) => {
+      const t = { blunder: 0, mistake: 0, inaccuracy: 0 };
+      for (const k in r.marks) if (((k % 2 === 1) === (game.me === 'w')) === mine) t[r.marks[k]]++;
+      return `<span class="num">${t.blunder}</span> טעויות גסות · <span class="num">${t.mistake}</span> טעויות · <span class="num">${t.inaccuracy}</span> אי-דיוקים`;
+    };
+    sum.innerHTML = `אתה: ${count(true)}<br>${esc(byId[game.opp].name)}: ${count(false)}`;
+  }
 }
 
 /* ----------------------------------------------------------------- lobby */
@@ -898,7 +1040,7 @@ function openAbout() {
     <div class="credits">
       <p>היריבים הם מנועי שחמט מתוך האוסף של <a href="https://lucaschess.pythonanywhere.com/" target="_blank" rel="noopener">Lucas Chess</a> (Lucas Monge, רישיון GPL v3), שהומרו לריצה בדפדפן. קוד המקור והשינויים שנעשו בהמרה מפורטים בקובץ README שבמאגר האתר. הדירוגים הם אלה שמופיעים ב-Lucas Chess. בטלפון המנועים מחשבים לאט יותר מבמחשב, ולכן בפועל הם עשויים להיות מעט חלשים יותר.</p>
       <ul>${MEMBERS.map((m) => `<li><a class="ltr" href="${m.url}" target="_blank" rel="noopener">${esc(m.name)} ${esc(m.ver)}</a> · <span class="ltr">${esc(m.author)}</span>${m.lic ? ` · <span class="ltr">${m.lic}</span>` : ''}</li>`).join('')}</ul>
-      <p>הכלים הם ערכת Cburnett (Colin M.L. Burnett) כפי שהיא מופצת עם Lucas Chess. ספר הפתיחות הוא fics15 של Lucas Chess, שנבנה ממשחקים של שחקני מועדון. חוקי המשחק: ספריית <span class="ltr">chess.js</span>.</p>
+      <p>הכלים הם ערכת Cburnett (Colin M.L. Burnett) כפי שהיא מופצת עם Lucas Chess. ספר הפתיחות הוא fics15 של Lucas Chess, שנבנה ממשחקים של שחקני מועדון. מנוע הניתוח הוא Stockfish בגרסת הדפדפן stockfish.js (רישיון GPL v3). חוקי המשחק: ספריית <span class="ltr">chess.js</span>.</p>
       <p>הדירוג והתוצאות נשמרים בדפדפן הזה בלבד.</p>
     </div>
     <div class="row"><button class="btn primary" data-a="ok" type="button">סגירה</button></div>`).querySelector('[data-a=ok]').onclick = closeSheets;
@@ -949,6 +1091,23 @@ function start(hotData) {
   $('btnUndo').onclick = undo;
   $('btnLeave').onclick = leaveGame;
   $('btnGameSettings').onclick = openGameSettings;
+  $('btnAnalyze').onclick = startReview;
+  $('rvFirst').onclick = () => reviewGo(0);
+  $('rvPrev').onclick = () => reviewGo(review.idx - (review.bestSquares ? 0 : 1));
+  $('rvNext').onclick = () => reviewGo(review.idx + 1);
+  $('rvLast').onclick = () => reviewGo(review.lans.length);
+  $('rvBest').onclick = reviewToggleBest;
+  $('rvClose').onclick = () => { endReview(); renderAll(); };
+  $('moves').addEventListener('click', (e) => { const sp = e.target.closest('[data-ply]'); if (sp && review) reviewGo(+sp.dataset.ply); });
+  $('evalGraph').addEventListener('click', (e) => {
+    if (!review) return;
+    const box = $('evalGraph').getBoundingClientRect();
+    reviewGo(Math.round(((e.clientX - box.left) / box.width) * review.lans.length));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!review) return;
+    if (e.key === 'ArrowLeft') reviewGo(review.idx - 1); else if (e.key === 'ArrowRight') reviewGo(review.idx + 1);
+  });
   bookReady = loadBook('book/fics15.bin');
   setInterval(tick, 100);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveStore(); });
