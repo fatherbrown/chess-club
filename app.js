@@ -285,6 +285,7 @@ let turnToken = 0;       // invalidates a pending engine turn
 let engineBusy = false;
 let lastTickSec = -1;
 let review = null;       // set while a finished game is being analysed
+let finaleTimer = null, finaleStart = 0;   // the result sheet waits while a scene plays its closing number
 let park = null;         // the scene on screen now: the park, or Boris's room
 const scenes = {};       // each scene is created the first time it is needed
 const sceneOf = (g) => (g.park ? 'park' : g.opp === 'boris' ? 'study' : null);
@@ -454,6 +455,8 @@ function leaveGame() {
     saveStore();
   }
   endReview();
+  clearTimeout(finaleTimer);
+  finaleTimer = null;
   if (park) park.stop();
   $('btnParkView').hidden = true;
   turnToken++;
@@ -546,7 +549,14 @@ function endGame(result, reason) {
   if (inPark() && game.park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
   saveStore();
   renderAll();
-  setTimeout(showResult, 500);
+  if (inPark()) {
+    // in a scene the game ends the way an 80s game would; a tap, or a few seconds, brings the result sheet
+    const dr = game.drill;
+    park.ending(dr && dr.goal ? (dr.success ? 'win' : 'lose') : myScore === 1 ? 'win' : myScore === 0 ? 'lose' : 'draw');
+    finaleStart = performance.now();
+    clearTimeout(finaleTimer);
+    finaleTimer = setTimeout(showResult, 8000);
+  } else setTimeout(showResult, 500);
 }
 
 function pgnText() {
@@ -1073,6 +1083,8 @@ function showDrillResult() {
 }
 
 function showResult() {
+  clearTimeout(finaleTimer);
+  finaleTimer = null;
   if (!game || !game.over) return;
   if (game.drill) return showDrillResult();
   const o = game.over, m = byId[game.opp];
@@ -1514,6 +1526,7 @@ function start(hotData) {
   $('btnBoris').onclick = openBoris;
   $('btnPark').onclick = openPark;
   $('btnParkView').onclick = toggleParkView;
+  $('stage').addEventListener('click', () => { if (finaleTimer && performance.now() - finaleStart > 1500) showResult(); });
   $('btnCloseGame').onclick = () => {
     const veil = openSheet(`<h2>לסגור את המשחק הפתוח?</h2><p class="sub">המשחק יימחק בלי תוצאה, והדירוג לא ישתנה.</p>
       <div class="row"><button class="btn" data-a="no" type="button">להשאיר</button><button class="btn primary" data-a="yes" type="button">לסגור את המשחק</button></div>`);
@@ -1548,7 +1561,7 @@ function start(hotData) {
   setInterval(tick, 100);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveStore(); });
   window.claude?.hot?.snapshot?.(() => store);
-  window.__club = { fen: () => chess.fen() };   // read-only hook used by the automated tests
+  window.__club = { fen: () => chess.fen(), ending: (k) => park && park.ending(k) };   // hooks used by the automated tests
   renderLobby();
 }
 

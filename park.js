@@ -82,7 +82,9 @@ function stepGame() {
 let T = 0;
 const wind = { power: 1, gust: 0 };
 const drift = [];                                       // leaves, petals or snow
-const oldMan = { look: 0, blink: 0, reach: 0, note: 0, thinking: false };
+const oldMan = { look: 0, blink: 0, reach: 0, note: 0, thinking: false, lift: 0, gone: false };
+let finale = null;                                      // the closing number, once the game is over
+const sparks = [];
 const kid = { reach: 0, scratch: 0 };
 const squirrel = { state: 'away', x: 30, y: 60, frame: 0, carrying: false, wait: 0 };
 const saucer = { on: false, x: -30, beam: 0, done: false };
@@ -213,7 +215,7 @@ function tree(x, base, lean) {
 
 function person(x, y, look, back, walking) {
   const bob = walking ? ((T >> 1) & 1) : (Math.sin(T / 11 + x) > 0.6 ? 1 : 0);
-  y += bob;
+  y += bob - (finale && finale.kind !== 'draw' ? ((T >> 1) & 1) * 3 : 0);
   if (look.special === 'robot') {
     rect(x, y - 4, 1, 4, 'e'); px(x, y - 5, (T >> 2) & 1 ? 'r' : 'y');                                   // antenna
     rect(x - 5, y, 10, 9, 'e'); rect(x - 4, y + 3, 8, 2, 'k'); px(x - 4 + ((T >> 1) % 8), y + 3, 'r');     // head and scanning visor
@@ -297,7 +299,8 @@ function drawPark() {
   guests.forEach((q, i) => { if (q && !SLOTS[i].back) person(SLOTS[i].x + Math.round(q.dx), SLOTS[i].y, q.look, false, q.dx !== 0); });
 
   // the old man, seated behind the table
-  const ox = 100, oy = 72;
+  const ox = 100, oy = 72 - Math.round(oldMan.lift);
+  if (!oldMan.gone) {
   rect(ox - 14, oy + 17, 28, 26, 'b'); rect(ox - 14, oy + 17, 28, 2, 'B'); rect(ox - 2, oy + 17, 4, 12, season === 2 ? 'r' : 'E');
   rect(ox - 7, oy + 4, 14, 10, 'f');
   rect(ox - 8, oy, 16, 4, 'e'); rect(ox - 10, oy + 3, 20, 2, 'k');
@@ -311,7 +314,8 @@ function drawPark() {
   if (give) { rect(ox - 19 - give, oy + 26, 5 + give, 5, 'b'); rect(ox - 22 - give, oy + 27, 3, 3, 'f'); rect(ox - 26 - give, oy + 27, 4, 3, 'w'); }
   else { rect(ox - 19, oy + 22, 5, 18, 'b'); rect(ox - 19, oy + 40, 5, 3, 'f'); }
 
-  if (oldMan.thinking) for (let i = 0; i < 3; i++) if (((T >> 2) % 4) > i) rect(ox + 14 + i * 5, oy - 6 - i * 2, 3, 3, 'w');
+  }
+  if (oldMan.thinking && !oldMan.gone) for (let i = 0; i < 3; i++) if (((T >> 2) % 4) > i) rect(ox + 14 + i * 5, oy - 6 - i * 2, 3, 3, 'w');
 
   // squirrel, along the top edge of the table (drawn before the table so it never covers the board)
   const s = squirrel;
@@ -465,8 +469,78 @@ function drawStudy() {
   g.globalAlpha = 0.09; disc(100, 182, 96, '#ffe9a0'); g.globalAlpha = 1;
 }
 
-function stepActors() { if (kind === 'study') stepStudy(); else stepPark(); }
-function drawScene() { if (kind === 'study') drawStudy(); else drawPark(); }
+// ---------------------------------------------------------------- the closing number
+// Arcade lettering, 5x7, for the few words an 80s game needs.
+const FONT = {
+  A: '.XXX.X...XX...XXXXXXX...XX...XX...X', C: '.XXX.X...XX....X....X....X...X.XXX.', D: 'XXXX.X...XX...XX...XX...XX...XXXXX.',
+  E: 'XXXXXX....X....XXXX.X....X....XXXXX', G: '.XXX.X...XX....X.XXXX...XX...X.XXX.', H: 'X...XX...XX...XXXXXXX...XX...XX...X',
+  I: 'XXXXX..X....X....X....X....X..XXXXX', L: 'X....X....X....X....X....X....XXXXX', M: 'X...XXX.XXX.X.XX.X.XX...XX...XX...X',
+  N: 'X...XXX..XX.X.XX..XXX...XX...XX...X', O: '.XXX.X...XX...XX...XX...XX...X.XXX.', P: 'XXXX.X...XX...XXXXX.X....X....X....',
+  R: 'XXXX.X...XX...XXXXX.X.X..X..X.X...X', S: '.XXXXX....X.....XXX.....X....XXXXX.', T: 'XXXXX..X....X....X....X....X....X..',
+  U: 'X...XX...XX...XX...XX...XX...X.XXX.', V: 'X...XX...XX...XX...XX...X.X.X...X..', W: 'X...XX...XX...XX.X.XX.X.XXX.XXX...X',
+  Y: 'X...XX...X.X.X...X....X....X....X..', '$': '..X...XXXXX.X...XXX...X.XXXXX...X..',
+};
+function text(str, y, scale, colour) {
+  let x = Math.round((W - (str.length * 6 - 1) * scale) / 2);
+  for (const ch of str) {
+    const glyph = FONT[ch];
+    if (glyph) for (let i = 0; i < 35; i++) if (glyph[i] === 'X') {
+      rect(x + (i % 5) * scale + scale, y + Math.floor(i / 5) * scale + scale, scale, scale, 'k');
+      rect(x + (i % 5) * scale, y + Math.floor(i / 5) * scale, scale, scale, colour);
+    }
+    x += 6 * scale;
+  }
+}
+function burst(x, y, colours) {
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, v = 1 + Math.random() * 1.6; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: colours[i % colours.length], life: 16 + Math.random() * 8 }); }
+}
+// kind: 'win', 'lose' or 'draw', from the player's side of the table
+function stepFinale() {
+  const f = finale;
+  f.t++;
+  if (kind === 'study' && f.kind === 'win') {                       // capitalism triumphant: it rains coins
+    if (f.t < 96 && f.t % 2 === 0) sparks.push({ x: 4 + Math.random() * (W - 8), y: -4, vx: 0, vy: 2.2 + Math.random() * 2, c: 'coin', life: 160 });
+  } else if (kind === 'study' && f.kind === 'lose') {               // history marches on: banners, stars, the robot on parade
+    if (f.t < 100 && f.t % 9 === 1) burst(24 + Math.random() * 152, 16 + Math.random() * 70, ['r', 'y', 'w']);
+    if (f.t === 1) { toy.on = true; toy.x = -12; }
+  } else if (kind === 'park' && f.kind === 'win') {                 // the old man is extracted
+    if (f.t === 1) { saucer.on = true; saucer.x = 19; saucer.beam = 0; saucer.done = false; squirrel.state = 'away'; }
+    if (saucer.beam > 0) oldMan.lift = (34 - saucer.beam) * 1.7;
+    else if (saucer.done && oldMan.lift > 0) oldMan.gone = true;
+  } else if (kind === 'park' && f.kind === 'lose') {                // mission accomplished: confetti, and the pigeons take off
+    if (f.t < 100 && f.t % 2 === 0) sparks.push({ x: Math.random() * W, y: -3, vx: Math.random() - 0.5, vy: 1.2 + Math.random(), c: 'ryoGp'[f.t % 5], life: 200 });
+    for (const p of pigeons) { p.y -= 2.2; p.x += p.dir * 1.2; }
+  } else { oldMan.reach = 2; kid.reach = 2; }                        // a draw: hands meet over the board
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy; p.life--;
+    if (p.c === 'coin' && p.y > 300 && p.vy > 0) { p.vy = -p.vy * 0.35; if (Math.abs(p.vy) < 0.5) { p.vy = 0; p.y = 301; } }
+    else if (p.c === 'coin') p.vy += 0.25;
+  }
+  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].life <= 0 || sparks[i].y > H + 4) sparks.splice(i, 1);
+}
+function drawFinale() {
+  const f = finale, t = f.t;
+  if (kind === 'study' && f.kind === 'win') {
+    rect(73, 11, 18, 22, '#e8dcc0');                                                            // the star gives way to a dollar
+    for (let i = 0; i < 35; i++) if (FONT.$[i] === 'X') rect(77 + (i % 5) * 2, 15 + Math.floor(i / 5) * 2, 2, 2, 'g');
+    const hy = Math.min(245, -20 + t * 9); rect(92, hy, 16, 10, 'k'); rect(88, hy + 10, 24, 2, 'k'); rect(92, hy + 7, 16, 1, 'y');   // a top hat for the winner
+  } else if (kind === 'study' && f.kind === 'lose') {
+    const drop = Math.min(92, t * 6);
+    for (const x of [5, 169]) { rect(x, 0, 26, drop, 'r'); rect(x, drop, 26, 2, 'y'); if (drop > 40) for (const [dx, dy, w] of [[12, 22, 2], [11, 24, 4], [7, 27, 12], [9, 29, 8], [9, 31, 3], [14, 31, 3]]) rect(x + dx, dy, w, 2, 'y'); }
+    const pump = ((T >> 1) & 1) * 3; rect(74, 76 - pump, 7, 22, '#3d5a3a'); rect(73, 70 - pump, 9, 7, 'f');   // Boris's fist in the air
+  } else if (kind === 'park' && oldMan.gone) { rect(92, 104, 16, 5, '#4a4f58'); rect(89, 108, 22, 2, 'k'); }   // all that is left is the cap, on the edge of the table
+  for (const p of sparks) { if (p.c === 'coin') { disc(p.x, p.y, 2, 'y'); px(p.x, p.y, 'o'); } else rect(p.x, p.y, 2, 2, p.c); }
+  if (t > 18) {
+    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
+    g.globalAlpha = 0.74; rect(0, 150, W, 66, 'k'); g.globalAlpha = 1;
+    text(title, title.length > 9 ? 162 : 157, title.length > 9 ? 2 : 3, colour);
+    if (t > 40 && (t > 70 || (t >> 2) & 1)) text('GAME OVER', 186, 2, 'w');
+    if (t > 70 && (t >> 3) & 1) text('TAP TO CONTINUE', 205, 1, 'E');
+  }
+}
+
+function stepActors() { if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
+function drawScene() { if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
 
 // ---------------------------------------------------------------- loop, about 15 frames a second
 let last = 0, running = false;
@@ -483,6 +557,8 @@ function randomScene() {
   hour = kind === 'study' || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
   drift.length = 0;
   applyLook();
+  finale = null; sparks.length = 0; oldMan.lift = 0; oldMan.gone = false; saucer.on = false;
+  pigeons.forEach((p, i) => { p.y = [300, 305, 298][i]; });
 }
 
 return {
@@ -494,6 +570,7 @@ return {
     flip = flipped;
     if (moving && moving.after === placement) return;       // the slide in progress already ends here
     moving = null; board = readPlacement(placement); sig = placement;
+    if (finale) { finale = null; sparks.length = 0; }       // looking at another position ends the closing number
   },
   // slides one piece; `after` is the placement once the move is complete (captures, castling and promotion included)
   move(from, to, ch, after, byOldMan) {
@@ -503,6 +580,8 @@ return {
     if (byOldMan) oldMan.reach = 10; else kid.reach = 10;
   },
   setThinking(on) { oldMan.thinking = on; },
+  // plays the closing number for the result, seen from the player's side: 'win', 'lose' or 'draw'
+  ending(result) { finale = { kind: result, t: 0 }; sparks.length = 0; },
   // a piece being dragged is hidden on the table and follows the finger as its own small picture
   lift(sq) { lifted = sq; },
   pieceImage(ch) {
