@@ -14,6 +14,42 @@ const MEMBERS = [
   { id: 'spacedog',    name: 'SpaceDog',     ver: '0.97.7', elo: 2231, author: 'Eric Silverman',      url: 'https://github.com/thorsilver/SpaceDog',                lic: 'GPL' },
 ];
 const byId = Object.fromEntries(MEMBERS.map((m) => [m.id, m]));
+// Boris runs the endgame room. He is not a club engine: he plays with the strong engine.
+byId.boris = { id: 'boris', name: 'בוריס', ver: '', elo: null };
+
+// Endgame drills. Positions are from the Lucas Chess training files (Rui Grafino, Victor Perez)
+// and the standard textbook positions; each was checked against the strong engine.
+// me: the side the player takes. goal: what the player has to prove.
+// until: when a win counts - 'mate', 'promote' (a safe promotion) or 'resign' (Boris gives up).
+const DRILLS = [
+  { id: 'kqk', title: 'מט במלכה', fen: '8/8/6K1/8/3k4/8/8/1Q6 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+    claim: 'מלכה? היא רק תרוץ סביבי עד שתיתן לי פט. מאה פעם ראיתי את זה.' },
+  { id: 'krk', title: 'מט בצריח', fen: '3k4/8/3K4/8/8/3R4/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+    claim: 'מלך בודד נגד מלך וצריח זה תיקו, אם יודעים לאן לברוח. ואני יודע.' },
+  { id: 'kbbk', title: 'מט בשני רצים', fen: '4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+    claim: 'שני רצים? עד שתצליח לתאם ביניהם יעברו חמישים מסעים ונלך הביתה.' },
+  { id: 'kpk-win', title: 'מלך ורגלי: המלך לפני הרגלי', fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
+    claim: 'רגלי אחד, והמלך שלי עומד בדיוק מולו. משם לא זזים. תיקו.' },
+  { id: 'kpk-draw', title: 'מלך נגד מלך ורגלי: האופוזיציה', fen: '8/8/4k3/4P3/5K2/8/8/8 b - - 0 1', me: 'b', goal: 'draw', hold: 12,
+    claim: 'עכשיו הרגלי אצלי. תראה איך מכתירים, ילד.' },
+  { id: 'rook-pawn', title: 'רגלי צריח: הפינה', fen: '7k/8/7K/7P/8/8/8/8 b - - 0 1', me: 'b', goal: 'draw', hold: 6,
+    claim: 'רגלי זה רגלי. גם בטור הקיצוני הוא מגיע לשורה השמינית.' },
+  { id: 'reti', title: 'התרגיל של רטי', fen: '7K/8/k1P5/7p/8/8/8/8 w - - 0 1', me: 'w', goal: 'draw', hold: 8,
+    claim: 'הרגלי שלי רץ להכתרה, והמלך שלך בפינה הלא נכונה של הלוח. תתחיל לספור משבצות.' },
+  { id: 'break', title: 'פריצת רגלים: שלושה מול שלושה', fen: '8/5ppp/8/k4PPP/8/K7/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
+    claim: 'שלושה רגלים מול שלושה, אחד מול אחד. אף אחד לא עובר כאן.' },
+  { id: 'outside', title: 'רגלי חופשי מרוחק', fen: '8/3k1ppp/8/8/5KPP/8/P7/8 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
+    claim: 'הרגלי שלך בצד השני של הלוח? המלך שלי יאכל אותו ויחזור בזמן לארוחת ערב.' },
+  { id: 'lucena', title: 'עמדת לוסנה: בניית הגשר', fen: '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
+    claim: 'המלך שלך תקוע לפני הרגלי של עצמו. הצריח שלי ייתן שחים עד מחר בבוקר.' },
+  { id: 'philidor', title: 'עמדת פילידור: ההגנה בשורה השלישית', fen: '8/8/8/8/4pk2/R7/7r/4K3 b - - 0 1', me: 'w', goal: 'draw', hold: 14,
+    claim: 'צריח, רגלי מתקדם ומלך פעיל. סיום כזה אני מנצח בעיניים עצומות.' },
+  { id: 'vancura', title: 'עמדת ונצ\'ורה', fen: 'R7/6k1/P4r2/8/2K5/8/8/8 w - - 0 1', me: 'b', goal: 'draw', hold: 14,
+    claim: 'רגלי בשורה השישית והצריח שלי לפניו. המלך שלי רק צריך להגיע, וזה נגמר.' },
+  { id: 'saavedra', title: 'התרגיל של סאבדרה', fen: '8/8/1KP5/3r4/8/8/8/k7 w - - 0 1', me: 'w', goal: 'win', until: 'resign',
+    claim: 'רגלי אחד נגד צריח שלם. הדבר היחיד שנשאר לברר הוא אם תסכים לתיקו.' },
+];
+const GOAL_LABEL = { win: 'המטרה: לנצח', draw: 'המטרה: להחזיק תיקו' };
 
 function rankOf(elo) {
   if (elo < 1700) return 'חבר חדש במועדון';
@@ -87,7 +123,7 @@ for (const line of BOOK_SAN) {
 /* ----------------------------------------------------------------- store */
 
 const KEY = 'chess-club-v1';
-let store = { rating: 1900, records: {}, prefs: { tc: '10+5', pace: 'normal', color: 'random', volume: 'low', trainSystem: 'any', trainOpp: 'cinnamon' }, training: { kid: {} }, game: null };
+let store = { rating: 1900, records: {}, prefs: { tc: '10+5', pace: 'normal', color: 'random', volume: 'low', trainSystem: 'any', trainOpp: 'cinnamon' }, training: { kid: {} }, boris: {}, positions: [], game: null };
 function loadStore(extra) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
@@ -104,6 +140,8 @@ function loadStore(extra) {
     delete store.prefs.sound; delete store.prefs.tick;
     if (store.game) store.game.pace = fixPace(store.game.pace);
     store.training = { kid: {}, ...(saved.training || {}) };
+    store.boris = saved.boris || {};
+    store.positions = Array.isArray(saved.positions) ? saved.positions : [];
   }
 }
 function saveStore() {
@@ -199,14 +237,14 @@ const wasmCache = {};
 let activeWorker = null;
 function stopEngine() { if (activeWorker) { activeWorker.terminate(); activeWorker = null; } }
 
-async function runEngine(id, lans, movetime) {
+async function runEngine(id, positionCommand, movetime) {
   if (!wasmCache[id]) {
     const res = await fetch(`engines/${id}.wasm`);
     if (!res.ok) throw new Error('engine file missing');
     wasmCache[id] = await res.arrayBuffer();
   }
   const script = 'uci\nsetoption name Hash value 16\nisready\nucinewgame\n' +
-    'position startpos' + (lans.length ? ' moves ' + lans.join(' ') : '') + '\n' +
+    positionCommand + '\n' +
     `go movetime ${Math.round(movetime)}\nquit\n`;
   return new Promise((resolve) => {
     const out = { best: null, score: null, changes: 0 };
@@ -249,6 +287,10 @@ const lanMove = (lan) => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotio
 const sqEls = {};
 
 const engColor = () => (game.me === 'w' ? 'b' : 'w');
+// A game normally starts from the initial position; Boris's games start from g.fen.
+const startChess = (g) => (g && g.fen ? new Chess(g.fen) : new Chess());
+const posCommand = (g, lans) => (g.fen ? 'position fen ' + g.fen : 'position startpos') + (lans.length ? ' moves ' + lans.join(' ') : '');
+const scoreCp = (sc) => (!sc ? 0 : sc.type === 'mate' ? Math.sign(sc.value) * (10000 - Math.abs(sc.value)) : sc.value);
 const hasClock = () => !!game.tc;
 
 function newGame(oppId, setup) {
@@ -282,9 +324,41 @@ function newGame(oppId, setup) {
   enterGame();
 }
 
+async function startBoris(spec) {
+  let goal = spec.goal, until = spec.until;
+  if (goal === undefined) {
+    // a position of the player's own: the engine decides what there is to prove
+    toast('בוריס בוחן את העמדה…');
+    let res = null;
+    try { res = await evaluate('position fen ' + spec.fen, 900); } catch (e) {}
+    const v = scoreCp(res && res.score) * (new Chess(spec.fen).turn() === spec.me ? 1 : -1);
+    goal = !res ? null : v >= 150 ? 'win' : v >= -100 ? 'draw' : null;
+    until = v >= 900 ? 'mate' : 'resign';
+  }
+  store.game = {
+    opp: 'boris', me: spec.me, pace: store.prefs.pace === 'instant' ? 'instant' : 'normal', rated: false, train: null, tc: null,
+    clock: { w: 0, b: 0 }, moves: [], over: null, bad: 0, lastScore: null, lastOffer: -99, date: new Date().toISOString().slice(0, 10),
+    fen: spec.fen,
+    drill: { id: spec.id || null, title: spec.title, goal, until: goal === 'win' ? (until || 'resign') : null, hold: spec.hold || 14 },
+  };
+  saveStore();
+  closeSheets();
+  enterGame();
+  const line = spec.claim || (goal === 'win' ? 'אתה חושב שזה מנצח? תוכיח.' : goal === 'draw' ? 'אני לוחץ כאן עד שתישבר. נראה אם תחזיק.' : 'עמדה מעניינת. בוא נשחק אותה.');
+  openSheet(`<h2>${esc(spec.title)}</h2>
+    <p class="sub">בוריס: "${esc(line)}"</p>
+    <p class="sub" style="margin:0"><b>${goal ? GOAL_LABEL[goal] : 'משחק חופשי'}</b> · אתה ב${spec.me === 'w' ? 'לבן' : 'שחור'}${goal === 'win' && until === 'mate' ? ' · עד המט' : ''}</p>
+    <div class="row"><button class="btn primary" data-a="ok" type="button">קדימה</button></div>`).querySelector('[data-a=ok]').onclick = closeSheets;
+}
+
+function rememberPosition(fen, me, name) {
+  store.positions = [{ fen, me, name, date: new Date().toISOString().slice(0, 10) }, ...store.positions.filter((p) => p.fen !== fen)].slice(0, 20);
+  saveStore();
+}
+
 function enterGame() {
   game = store.game;
-  chess = new Chess();
+  chess = startChess(game);
   for (const lan of game.moves) chess.move({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
   selected = null;
   endReview();
@@ -334,6 +408,7 @@ function applyMove(mv) {
   }
   turnStart = performance.now();
   game.moves.push(res.lan);
+  if (game.drill && res.promotion && side === game.me) game.drill.promoted = true;
   if (game.train && !game.train.reached && game.moves.length <= 16) {
     // the King's Indian set-up: knight f6, pawn g6, bishop g7, pawn d6
     const is = (sq, type) => { const p = chess.get(sq); return !!p && p.color === 'b' && p.type === type; };
@@ -381,6 +456,15 @@ function endGame(result, reason) {
     rec.n++;
     if (myScore === 1) rec.w++; else if (myScore === 0.5) rec.d++; else rec.l++;
   }
+  if (game.drill && game.drill.goal) {
+    const dr = game.drill;
+    dr.success = dr.goal === 'win' ? myScore === 1 : myScore >= 0.5;
+    if (dr.id) {
+      const rec = store.boris[dr.id] || (store.boris[dr.id] = { tries: 0, solved: 0 });
+      rec.tries++;
+      if (dr.success && !dr.failed) rec.solved++;
+    }
+  }
   game.over = { result, reason, myScore, delta };
   saveStore();
   renderAll();
@@ -389,9 +473,10 @@ function endGame(result, reason) {
 
 function pgnText() {
   const m = byId[game.opp];
-  const c = new Chess();
+  const c = startChess(game);
   const set = (k, v) => { try { c.setHeader ? c.setHeader(k, v) : c.header(k, v); } catch (e) {} };
   set('Event', 'Chess Club');
+  if (game.fen) { set('SetUp', '1'); set('FEN', game.fen); }
   set('Date', (game.date || '').replace(/-/g, '.'));
   set('White', game.me === 'w' ? 'Player' : `${m.name} ${m.ver}`);
   set('Black', game.me === 'b' ? 'Player' : `${m.name} ${m.ver}`);
@@ -438,6 +523,7 @@ function trainMove() {
 // A move is chosen by how often it was played; rare oddities (under 3% of the main move) are left out.
 let bookReady = null;
 function bookMove() {
+  if (game.fen) return null;            // no opening theory from a set-up position
   const n = game.moves.length;
   if (n < 30) {
     const found = bookMoves(chess.fen());
@@ -491,7 +577,67 @@ function humanThinkTime(g, { avg, fromBook, forced, recapture, changes, remainin
   return t;
 }
 
+// Boris moves with the strong engine. The same evaluation tells whether the player's last
+// move threw away the win (or the draw); if so Boris stops and says so before moving.
+async function borisTurn() {
+  const g = game, dr = g.drill;
+  const token = ++turnToken;
+  engineBusy = true;
+  renderSides();
+  const t0 = performance.now();
+  let res;
+  try { res = await evaluate(posCommand(g, g.moves), 700); } catch (e) { res = { score: null, best: null }; }
+  if (token !== turnToken) return;
+  const you = -scoreCp(res.score);                  // the player's view of the position
+  if (dr.goal && !dr.failed) {
+    if (g.moves.length > 0 && (dr.goal === 'win' ? you <= 60 : you <= -200)) {
+      engineBusy = false;
+      renderSides();
+      return borisObjects();
+    }
+    if (dr.goal === 'win' && dr.until === 'promote' && dr.promoted && you >= 700) return endGame(g.me === 'w' ? '1-0' : '0-1', 'בוריס נכנע');
+    if (dr.goal === 'win' && dr.until === 'resign') {
+      dr.low = you >= 900 ? (dr.low || 0) + 1 : 0;
+      if (dr.low >= 2) return endGame(g.me === 'w' ? '1-0' : '0-1', 'בוריס נכנע');
+    }
+    if (dr.goal === 'draw' && you >= -80) {
+      dr.held = (dr.held || 0) + 1;
+      if (dr.held >= (dr.hold || 14) && g.moves.length > 0) return endGame('1/2-1/2', 'בוריס מסכים לתיקו');
+    }
+  }
+  const legal = chess.moves({ verbose: true });
+  let mv = res.best ? lanMove(res.best) : null;
+  if (!mv || !legal.some((x) => x.from === mv.from && x.to === mv.to && (x.promotion || undefined) === (mv.promotion || undefined))) {
+    const pick = legal[Math.floor(Math.random() * legal.length)];
+    mv = { from: pick.from, to: pick.to, promotion: pick.promotion };
+  }
+  if (paceMul(g.pace) > 0) {
+    const wait = (700 + Math.random() * 1100) * paceMul(g.pace) - (performance.now() - t0);
+    if (wait > 0) await sleep(wait);
+    if (token !== turnToken) return;
+  }
+  engineBusy = false;
+  applyMove(mv);
+}
+
+function borisObjects() {
+  const dr = game.drill;
+  const veil = openSheet(`<h2>בוריס: רגע אחד!</h2>
+    <p class="sub">${dr.goal === 'win' ? 'המסע הזה מוותר על הניצחון. מכאן אני מחזיק תיקו לפחות.' : 'המסע הזה מפסיד. מכאן אני מנצח.'}</p>
+    <div class="row"><button class="btn primary" data-a="back" type="button">להחזיר את המסע</button><button class="btn" data-a="on" type="button">להמשיך בכל זאת</button></div>`, { dismiss: false });
+  veil.querySelector('[data-a=back]').onclick = () => {
+    veil.remove();
+    chess.undo();
+    game.moves.pop();
+    selected = null;
+    saveStore();
+    renderAll();
+  };
+  veil.querySelector('[data-a=on]').onclick = () => { veil.remove(); dr.failed = true; saveStore(); engineTurn(); };
+}
+
 async function engineTurn() {
+  if (game.opp === 'boris') return borisTurn();
   const g = game;
   const token = ++turnToken;
   engineBusy = true;
@@ -511,7 +657,7 @@ async function engineTurn() {
   if (!lan) {
     let search = clamp(avg * (human ? 0.25 : 0.3), 300, human ? 2500 : 1500);
     if (remaining < 15000) search = Math.min(search, Math.max(remaining * 0.08, Math.min(300, remaining * 0.3)));
-    try { info = await runEngine(g.opp, g.moves, search); } catch (e) { info = { best: null, score: null, changes: 0 }; }
+    try { info = await runEngine(g.opp, posCommand(g, g.moves), search); } catch (e) { info = { best: null, score: null, changes: 0 }; }
     if (token !== turnToken) return;
     lan = info.best;
   }
@@ -635,7 +781,7 @@ function askPromotion(from, to) {
 }
 
 function offerDraw() {
-  if (!game || game.over || chess.turn() !== game.me) return;
+  if (!game || game.over || game.drill || chess.turn() !== game.me) return;
   if (game.moves.length - game.lastOffer < 10) return toast('אפשר להציע תיקו שוב בעוד כמה מהלכים');
   game.lastOffer = game.moves.length;
   const s = game.lastScore;
@@ -747,13 +893,13 @@ function renderMoves() {
 function renderSides() {
   if (!game) return;
   const m = byId[game.opp];
-  $('topName').innerHTML = `<span class="ltr">${esc(m.name)}</span> <span class="num">(${m.elo})</span>`;
+  $('topName').innerHTML = m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${m.elo})</span>` : esc(m.name);
   $('botName').innerHTML = `אתה <span class="num">(${store.rating})</span>`;
   const engToMove = !game.over && chess.turn() === engColor();
   const top = $('topNote');
-  top.textContent = game.over ? '' : (engToMove ? 'חושב' : rankOf(m.elo));
+  top.textContent = game.over ? '' : engToMove ? 'חושב' : game.drill ? (GOAL_LABEL[game.drill.goal] || 'משחק חופשי') : rankOf(m.elo);
   top.classList.toggle('thinking', engToMove);
-  $('botNote').textContent = game.over ? '' : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
+  $('botNote').textContent = game.over ? '' : game.drill ? (game.me === 'w' ? 'לבן · ' : 'שחור · ') + game.drill.title : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
   renderClocks();
 }
 
@@ -789,15 +935,35 @@ function renderStatus() {
   else text = chess.turn() === game.me ? 'תורך' : '';
   $('status').textContent = text;
   const myTurn = !game.over && chess.turn() === game.me;
-  $('btnDraw').disabled = !myTurn;
+  $('btnDraw').disabled = !myTurn || !!game.drill;
   $('btnResign').disabled = !!game.over;
   $('btnUndo').disabled = !!game.over || game.moves.length < (myTurn ? 2 : 1);
 }
 
 function renderAll() { renderBoard(); renderMoves(); renderSides(); renderStatus(); }
 
+function showDrillResult() {
+  const o = game.over, dr = game.drill;
+  let head, line;
+  if (!dr.goal) { head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו'; line = 'משחק יפה. נשחק עוד אחת?'; }
+  else if (dr.success && !dr.failed) { head = 'הוכחת את זה'; line = dr.goal === 'win' ? 'טוב, טוב. הפעם היה לך מזל. יש לי עוד עמדה בשבילך.' : 'החזקת. אבל בפעם הבאה אני מוצא את הדרך.'; }
+  else if (dr.success) { head = 'הגעת לתוצאה, עם עזרה'; line = 'זה נספר רק אם לא טועים בדרך. שוב?'; }
+  else { head = 'בוריס צדק הפעם'; line = dr.goal === 'win' ? 'אמרתי לך שזה תיקו. רוצה לנסות שוב?' : 'אמרתי לך שזה מנצח. רוצה לנסות שוב?'; }
+  const spec = dr.id ? DRILLS.find((x) => x.id === dr.id) : { title: dr.title, fen: game.fen, me: game.me };
+  const veil = openSheet(`<h2 class="result-big">${head}</h2>
+    <p class="sub">${esc(dr.title)} · ${esc(o.reason)}</p>
+    <p class="sub">בוריס: "${esc(line)}"</p>
+    <div class="row"><button class="btn primary" data-a="again" type="button">לנסות שוב</button><button class="btn" data-a="room" type="button">לחדר הסיומים</button></div>
+    <div class="row"><button class="btn" data-a="review" type="button">ניתוח המשחק</button><button class="btn" data-a="club" type="button">למועדון</button></div>`);
+  veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); startBoris(spec); };
+  veil.querySelector('[data-a=room]').onclick = () => { veil.remove(); leaveGame(); openBoris(); };
+  veil.querySelector('[data-a=review]').onclick = () => { veil.remove(); startReview(); };
+  veil.querySelector('[data-a=club]').onclick = () => { veil.remove(); leaveGame(); };
+}
+
 function showResult() {
   if (!game || !game.over) return;
+  if (game.drill) return showDrillResult();
   const o = game.over, m = byId[game.opp];
   const head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו';
   const d = o.delta;
@@ -844,7 +1010,7 @@ function startReview() {
   if (!game || !game.over || review) return;
   closeSheets();
   const lans = game.moves.slice();
-  review = { lans, sans: chess.history(), idx: lans.length, evals: new Array(lans.length + 1).fill(null), marks: {}, done: 0, chess: new Chess(), bestSquares: null };
+  review = { lans, sans: chess.history(), idx: lans.length, evals: new Array(lans.length + 1).fill(null), marks: {}, done: 0, chess: startChess(game), bestSquares: null };
   reviewGo(review.idx);
   runReview(review);
 }
@@ -856,7 +1022,7 @@ function endReview() {
 }
 
 async function runReview(r) {
-  const c = new Chess();
+  const c = startChess(game);
   for (let i = 0; i <= r.lans.length; i++) {
     if (i > 0) c.move(lanMove(r.lans[i - 1]));
     let ev;
@@ -864,7 +1030,7 @@ async function runReview(r) {
     else if (c.isStalemate() || c.isInsufficientMaterial()) ev = { cp: 0, mate: null, best: null, bestSan: null };
     else {
       let res;
-      try { res = await evaluate('position startpos' + (i ? ' moves ' + r.lans.slice(0, i).join(' ') : ''), 350); }
+      try { res = await evaluate(posCommand(game, r.lans.slice(0, i)), 350); }
       catch (e) { if (review === r) { r.failed = true; renderReview(); } return; }
       if (review !== r) return;
       const sign = c.turn() === 'w' ? 1 : -1;          // the engine scores for the side to move; keep White's view
@@ -892,7 +1058,7 @@ function reviewGo(idx) {
   if (!review) return;
   review.idx = clamp(idx, 0, review.lans.length);
   review.bestSquares = null;
-  const c = new Chess();
+  const c = startChess(game);
   for (let i = 0; i < review.idx; i++) c.move(lanMove(review.lans[i]));
   review.chess = c;
   renderBoard(); renderMoves(); renderStatus();
@@ -904,7 +1070,7 @@ function reviewToggleBest() {
   const before = review.evals[review.idx - 1];
   if (!before || !before.best) return;
   if (review.bestSquares) return reviewGo(review.idx);
-  const c = new Chess();
+  const c = startChess(game);
   for (let i = 0; i < review.idx - 1; i++) c.move(lanMove(review.lans[i]));
   review.chess = c;
   review.bestSquares = [before.best.slice(0, 2), before.best.slice(2, 4)];
@@ -914,7 +1080,7 @@ function reviewToggleBest() {
 function renderReview() {
   const r = review, n = r.lans.length, i = r.idx;
   // status line for the move on the board
-  let text = 'עמדת הפתיחה';
+  let text = game.fen ? 'עמדת המוצא' : 'עמדת הפתיחה';
   if (i > 0) {
     const no = Math.floor((i - 1) / 2) + 1;
     text = `<span class="ltr">${no}${i % 2 === 1 ? '.' : '…'} ${esc(r.sans[i - 1])}</span>`;
@@ -966,6 +1132,8 @@ function renderLobby() {
     resume.hidden = false;
     resume.innerHTML = `חזרה למשחק הפתוח מול <span class="ltr">${esc(byId[store.game.opp].name)}</span> (מהלך <span class="num">${Math.floor(store.game.moves.length / 2) + 1}</span>)`;
   } else resume.hidden = true;
+  const solved = DRILLS.filter((x) => store.boris[x.id] && store.boris[x.id].solved).length;
+  $('borisScore').innerHTML = `הוכחת <span class="num">${solved}/${DRILLS.length}</span>`;
   $('members').innerHTML = MEMBERS.map((m) => {
     const r = store.records[m.id];
     const score = r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : 'טרם נפגשתם';
@@ -1017,6 +1185,134 @@ function openTraining() {
   wireSegs(veil, v);
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
   veil.querySelector('[data-a=go]').onclick = () => { closeSheets(); newGame(v.opp, { ...v, train: true }); };
+}
+
+function openBoris() {
+  const drills = DRILLS.map((x) => {
+    const r = store.boris[x.id];
+    const state = r && r.solved ? `הוכח <span class="num">${r.solved}/${r.tries}</span>` : r ? `<span class="num">${r.tries}</span> ניסיונות` : 'טרם ניסית';
+    return `<button class="pick" type="button" data-drill="${x.id}"><span><b>${esc(x.title)}</b><br><small>${x.goal === 'win' ? 'לנצח' : 'להחזיק תיקו'} · אתה ב${x.me === 'w' ? 'לבן' : 'שחור'}</small></span><small>${state}</small></button>`;
+  }).join('');
+  const mine = store.positions.map((p, i) =>
+    `<div class="row"><button class="pick" style="flex:1" type="button" data-pos="${i}"><span><b>${esc(p.name)}</b><br><small class="num">${esc(p.date)}</small></span><small>אתה ב${p.me === 'w' ? 'לבן' : 'שחור'}</small></button><button class="btn" style="flex:0 0 auto" type="button" data-del="${i}" aria-label="מחיקת העמדה">✕</button></div>`).join('');
+  const veil = openSheet(`<h2>חדר הסיומים של בוריס</h2>
+    <p class="sub">בוריס תמיד בטוח שהוא צודק. בכל עמדה יש לו טענה, ועליך להוכיח על הלוח שהוא טועה. אם מסע שלך מקלקל את העמדה, הוא יגיד לך מיד.</p>
+    <div class="picks">${drills}</div>
+    <h3 style="font-size:17px">העמדות שלי</h3>
+    <div class="picks">${mine || '<span class="sub" style="margin:0">עוד אין עמדות שמורות. אפשר לסדר עמדה כאן, או לשלוח אחת מלוח הניתוח.</span>'}</div>
+    <div class="row"><button class="btn" data-a="close" type="button">סגירה</button><button class="btn primary" data-a="edit" type="button">לסדר עמדה משלי</button></div>`);
+  veil.querySelector('[data-a=close]').onclick = () => veil.remove();
+  veil.querySelector('[data-a=edit]').onclick = () => { veil.remove(); openEditor(); };
+  veil.addEventListener('click', (e) => {
+    const dr = e.target.closest('[data-drill]'), pos = e.target.closest('[data-pos]'), del = e.target.closest('[data-del]');
+    if (dr) startBoris(DRILLS.find((x) => x.id === dr.dataset.drill));
+    else if (pos) { const p = store.positions[+pos.dataset.pos]; startBoris({ title: p.name, fen: p.fen, me: p.me }); }
+    else if (del) { store.positions.splice(+del.dataset.del, 1); saveStore(); veil.remove(); openBoris(); }
+  });
+}
+
+// Checks a position the player set up; returns an error text in Hebrew, or '' when it is playable.
+function positionProblem(fen) {
+  let c;
+  try { c = new Chess(fen); } catch (e) { return 'העמדה לא חוקית. צריך מלך אחד לכל צד, ואין רגלים בשורה הראשונה או האחרונה.'; }
+  const kingOf = (color) => { for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === color) return p.square; return null; };
+  const waiting = c.turn() === 'w' ? 'b' : 'w';
+  if (c.isAttacked && c.isAttacked(kingOf(waiting), c.turn())) return 'המלך של הצד שאינו בתור נמצא בשח. החלף את הצד שבתור או הזז כלי.';
+  if (c.isGameOver()) return 'בעמדה הזו המשחק כבר הסתיים.';
+  return '';
+}
+
+function openEditor(startFen) {
+  const board = {};                         // square -> 'wk', 'bp', ...
+  const v = { turn: 'w', me: 'w' };
+  const load = (fen) => {
+    try {
+      const c = new Chess(fen);
+      for (const k in board) delete board[k];
+      for (const row of c.board()) for (const p of row) if (p) board[p.square] = p.color + p.type;
+      v.turn = c.turn();
+      return true;
+    } catch (e) { return false; }
+  };
+  if (!startFen || !load(startFen)) { board.e1 = 'wk'; board.e8 = 'bk'; }
+  let hand = 'wk';
+  const fenNow = () => {
+    let out = '';
+    for (let r = 7; r >= 0; r--) {
+      let gap = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = board['abcdefgh'[f] + (r + 1)];
+        if (!p) { gap++; continue; }
+        if (gap) { out += gap; gap = 0; }
+        out += p[0] === 'w' ? p[1].toUpperCase() : p[1];
+      }
+      if (gap) out += gap;
+      if (r) out += '/';
+    }
+    return `${out} ${v.turn} - - 0 1`;
+  };
+  const palette = ['wk', 'wq', 'wr', 'wb', 'wn', 'wp', 'bk', 'bq', 'br', 'bb', 'bn', 'bp'];
+  const veil = openSheet(`<h2>לסדר עמדה</h2>
+    <p class="sub">בחר כלי מהשורה ואז גע במשבצות כדי להציב אותו. נגיעה במשבצת שכבר מחזיקה את אותו כלי מנקה אותה.</p>
+    <div class="ed-board" id="edBoard"></div>
+    <div class="ed-pal" id="edPal">${palette.map((p) => `<button type="button" data-h="${p}" aria-label="${p}"><img src="pieces/${p}.svg" alt=""></button>`).join('')}<button type="button" data-h="x" aria-label="מחיקה">✕</button></div>
+    <div class="field"><span>מי בתור</span>${seg('turn', [{ id: 'w', label: 'הלבן' }, { id: 'b', label: 'השחור' }], v.turn)}</div>
+    <div class="field"><span>אני משחק ב</span>${seg('me', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }], v.me)}</div>
+    <div class="field"><span>שם העמדה</span><input type="text" id="edName" maxlength="40" value="עמדה משלי"></div>
+    <div class="field"><span>או הדבקת FEN</span><div class="row"><input type="text" id="edFen" style="flex:1;direction:ltr" placeholder="8/8/8/…"><button class="btn" style="flex:0 0 auto" data-a="load" type="button">טעינה</button></div></div>
+    <div class="row"><button class="btn" data-a="clear" type="button">ניקוי הלוח</button><button class="btn primary" data-a="go" type="button">לשחק מול בוריס</button></div>`);
+  const draw = () => {
+    let html = '';
+    for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
+      const sq = 'abcdefgh'[f] + (r + 1), p = board[sq];
+      html += `<button type="button" class="${(f + r) % 2 === 0 ? 'd' : ''}" data-sq="${sq}" aria-label="${sq}">${p ? `<img src="pieces/${p}.svg" alt="">` : ''}</button>`;
+    }
+    veil.querySelector('#edBoard').innerHTML = html;
+    veil.querySelectorAll('#edPal button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.h === hand)));
+  };
+  wireSegs(veil, v);
+  draw();
+  veil.querySelector('#edPal').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) { hand = b.dataset.h; draw(); } });
+  veil.querySelector('#edBoard').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sq]');
+    if (!b) return;
+    const sq = b.dataset.sq;
+    if (hand === 'x' || board[sq] === hand) delete board[sq];
+    else {
+      if (hand[1] === 'k') for (const k in board) if (board[k] === hand) delete board[k];   // one king a side
+      board[sq] = hand;
+    }
+    draw();
+  });
+  veil.querySelector('[data-a=clear]').onclick = () => { for (const k in board) delete board[k]; draw(); };
+  veil.querySelector('[data-a=load]').onclick = () => {
+    const text = veil.querySelector('#edFen').value.trim();
+    if (!text) return;
+    if (!load(text.split(' ').length >= 2 ? text : text + ' w - - 0 1')) return toast('ה-FEN לא תקין');
+    veil.querySelectorAll('[data-seg=turn] button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === v.turn)));
+    draw();
+  };
+  veil.querySelector('[data-a=go]').onclick = () => {
+    const fen = fenNow();
+    const problem = positionProblem(fen);
+    if (problem) return toast(problem);
+    const name = veil.querySelector('#edName').value.trim() || 'עמדה משלי';
+    rememberPosition(fen, v.me, name);
+    startBoris({ title: name, fen, me: v.me });
+  };
+}
+
+// From the analysis board: play on from the position shown, against Boris.
+function reviewToBoris() {
+  if (!review) return;
+  const fen = review.chess.fen(), me = game.me;
+  const problem = positionProblem(fen);
+  if (problem) return toast(problem);
+  const no = Math.floor(review.chess.history().length / 2) + 1;
+  const name = `מהמשחק מול ${byId[game.opp].name}, מסע ${no}`;
+  endReview();
+  rememberPosition(fen, me, name);
+  startBoris({ title: name, fen, me });
 }
 
 function openGameSettings() {
@@ -1085,6 +1381,8 @@ function start(hotData) {
   $('btnResume').onclick = enterGame;
   $('btnAbout').onclick = openAbout;
   $('btnTrainKid').onclick = openTraining;
+  $('btnBoris').onclick = openBoris;
+  $('rvBoris').onclick = reviewToBoris;
   $('btnRating').onclick = openRating;
   $('btnDraw').onclick = offerDraw;
   $('btnResign').onclick = resign;
@@ -1112,6 +1410,7 @@ function start(hotData) {
   setInterval(tick, 100);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveStore(); });
   window.claude?.hot?.snapshot?.(() => store);
+  window.__club = { fen: () => chess.fen() };   // read-only hook used by the automated tests
   renderLobby();
 }
 

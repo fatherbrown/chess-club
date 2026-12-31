@@ -117,6 +117,21 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .reviewnav.two{direction:rtl;grid-template-columns:repeat(2,1fr)}
 .reviewnav button{background:var(--felt);border:1px solid var(--line);border-radius:8px;padding:10px 4px;font-size:15px;font-weight:600}
 .reviewnav button:disabled{opacity:.4}
+.reviewnav.one{direction:rtl;grid-template-columns:1fr}
+.picks{display:flex;flex-direction:column;gap:6px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;padding:9px 12px;border-radius:8px;border:1px solid #c9bfa6;background:#fbf7ec;color:var(--ink);font-size:15px}
+.pick small{color:#5b5a50;font-size:13px}
+.pick > small{white-space:nowrap}
+.sheet > *{flex-shrink:0}
+.ed-board{direction:ltr;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;border:2px solid var(--room-deep);border-radius:4px;overflow:hidden}
+.ed-board button{position:relative;border:0;padding:0;background:var(--sq-light);border-radius:0;min-width:0;min-height:0}
+.ed-board button.d{background:var(--sq-dark)}
+.ed-board img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none}
+.ed-pal{direction:ltr;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ed-pal button{aspect-ratio:1;border-radius:8px;border:1px solid #c9bfa6;background:#fbf7ec;padding:2px;color:var(--ink);font-size:18px}
+.ed-pal button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass)}
+.ed-pal img{width:100%;height:100%;display:block}
+.sheet input[type=text]{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid #c9bfa6;background:#fff;color:var(--ink);min-width:0}
 .promo{display:flex;gap:8px;justify-content:center;direction:ltr}
 .promo button{width:64px;height:64px;border-radius:10px;border:1px solid #c9bfa6;background:#fbf7ec;padding:4px}
 .promo img{width:100%;height:100%}
@@ -158,6 +173,13 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
     <span class="score">אימון פתיחה</span>
   </button>
 
+  <h2 class="section-title">חדר הסיומים <small>בוריס מחכה</small></h2>
+  <button class="member" id="btnBoris" type="button">
+    <span class="elo" aria-hidden="true"><img src="pieces/wr.svg" alt="" style="width:44px;height:44px;vertical-align:middle;background:#6f9372;border-radius:50%;padding:4px;box-sizing:border-box"></span>
+    <span><span class="name" style="direction:rtl">בוריס והסיומים</span><br><span class="rank">הוא טוען, אתה מוכיח שהוא טועה</span></span>
+    <span class="score" id="borisScore"></span>
+  </button>
+
   <h2 class="section-title">אולם המשחקים <small>בחר יריב כדי לקבוע משחק</small></h2>
   <ul class="members" id="members"></ul>
 </main>
@@ -193,6 +215,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
       <button id="rvBest" type="button">המסע העדיף</button>
       <button id="rvClose" type="button">סיום הניתוח</button>
     </div>
+    <div class="reviewnav one"><button id="rvBoris" type="button">לשחק מכאן מול בוריס</button></div>
     <div class="status" id="reviewSummary"></div>
   </div>
   <button class="linkbtn" id="btnAnalyze" type="button" style="align-self:center" hidden>ניתוח המשחק</button>
