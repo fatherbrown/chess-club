@@ -43,6 +43,12 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 .members{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .member{width:100%;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;text-align:start;background:var(--room-deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .member:active{background:var(--felt)}
+.hall{display:flex;flex-direction:column;gap:6px}
+.hall input[type=range],.level input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--brass)}
+.hall-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.hall .score b{color:var(--brass);font-size:15px}
+.level output{font-family:var(--display);font-size:22px;font-weight:700}
+.level .level-rank{color:#6b6250;font-size:14px}
 .member .elo{font-family:var(--display);font-size:22px;color:var(--brass);text-align:center}
 .member .name{font-weight:700;font-size:17px;direction:ltr;unicode-bidi:isolate}
 .member .rank{color:var(--muted);font-size:13.5px}
@@ -218,8 +224,12 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
     <span class="score">ידידותי</span>
   </button>
 
-  <h2 class="section-title">אולם המשחקים <small>בחר יריב כדי לקבוע משחק</small></h2>
-  <ul class="members" id="members"></ul>
+  <h2 class="section-title">אולם המשחקים <small>גרור כדי לבחור יריב</small></h2>
+  <div class="hall">
+    <button class="member" id="hallCard" type="button"></button>
+    <input type="range" id="hallRange" min="0" max="10" step="1" value="0" aria-label="בחירת יריב לפי רמה">
+    <div class="hall-ends"><span>מתחילים</span><span>חזקים</span></div>
+  </div>
 </main>
 
 <!-- ============ GAME ============ -->

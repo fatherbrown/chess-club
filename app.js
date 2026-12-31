@@ -2,11 +2,19 @@ import { Chess } from './chess.js';
 import { loadBook, bookMoves } from './book.js';
 import { evaluate, stopStrong } from './strong.js';
 import { createPark } from './park.js';
+import { pick as novicePick } from './novice.js';
 
 /* ------------------------------------------------------------------ data */
 
 // Engines and ratings as listed in Lucas Chess (bin/OS/linux/OSEngines.py).
-const MEMBERS = [
+const NOVICES = [
+  { id: 'nov1', novice: 1, name: 'נוני',  elo: 400,  desc: 'רק למד איך הכלים זזים' },
+  { id: 'nov2', novice: 2, name: 'טלי',   elo: 600,  desc: 'אוכלת כל כלי שאפשר לאכול' },
+  { id: 'nov3', novice: 3, name: 'גיל',   elo: 800,  desc: 'סופר כלים, ולפעמים שוכח אחד' },
+  { id: 'nov4', novice: 4, name: 'מיקה',  elo: 1000, desc: 'מפתחת כלים ונזהרת, לא תמיד' },
+  { id: 'nov5', novice: 5, name: 'יואב',  elo: 1200, desc: 'כבר רואה תחבולה פשוטה' },
+];
+const ENGINES = [
   { id: 'irina',       name: 'Irina',        ver: '0.24',   elo: 1600, author: 'Lucas Monge',         url: 'https://github.com/lukasmonk/irina',                    lic: 'GPL' },
   { id: 'shallowblue', name: 'Shallow Blue', ver: '2.0.0',  elo: 1712, author: 'Rhys Rustad-Elliott', url: 'https://github.com/GunshipPenguin/shallow-blue',         lic: 'MIT' },
   { id: 'cinnamon',    name: 'Cinnamon',     ver: '1.2b',   elo: 1930, author: 'Giuseppe Cannella',   url: 'https://github.com/gekomad/Cinnamon',                   lic: 'GPL' },
@@ -14,6 +22,8 @@ const MEMBERS = [
   { id: 'gunborg',     name: 'Gunborg',      ver: '1.35',   elo: 2086, author: 'Torbjörn Nilsson',    url: 'https://github.com/torgnil/gunborg',                    lic: 'GPL' },
   { id: 'spacedog',    name: 'SpaceDog',     ver: '0.97.7', elo: 2231, author: 'Eric Silverman',      url: 'https://github.com/thorsilver/SpaceDog',                lic: 'GPL' },
 ];
+// The beginners are small programs written for this app (novice.js); the rest are the Lucas Chess engines.
+const MEMBERS = [...NOVICES, ...ENGINES];
 const byId = Object.fromEntries(MEMBERS.map((m) => [m.id, m]));
 // Boris runs the endgame room. He is not a club engine: he plays with the strong engine.
 byId.boris = { id: 'boris', name: 'בוריס', ver: '', elo: null };
@@ -54,6 +64,8 @@ const DRILLS = [
 const GOAL_LABEL = { win: 'המטרה: לנצח', draw: 'המטרה: להחזיק תיקו' };
 
 function rankOf(elo) {
+  if (elo < 700) return 'מתחיל';
+  if (elo < 1300) return 'שחקן צעיר';
   if (elo < 1700) return 'חבר חדש במועדון';
   if (elo < 1900) return 'שחקן מועדון';
   if (elo < 2100) return 'שחקן מועדון חזק';
@@ -193,6 +205,22 @@ function closeSheets() { $('dialogs').innerHTML = ''; }
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">` + options.map((o) =>
     `<button type="button" data-v="${o.id}" aria-pressed="${o.id === value}">${esc(o.label)}</button>`).join('') + '</div>';
+}
+// A slider over all the opponents, weakest to strongest; the line above it names the level.
+function levelPick(name, value) {
+  const i = Math.max(0, MEMBERS.findIndex((m) => m.id === value));
+  return `<div class="level" data-level="${name}"><output class="num">${MEMBERS[i].elo}</output> <span class="level-rank">${rankOf(MEMBERS[i].elo)}</span>
+    <input type="range" min="0" max="${MEMBERS.length - 1}" step="1" value="${i}" aria-label="רמה"></div>`;
+}
+function wireLevelPick(root, values) {
+  root.querySelectorAll('[data-level]').forEach((box) => {
+    box.querySelector('input').addEventListener('input', (e) => {
+      const m = MEMBERS[+e.target.value];
+      values[box.dataset.level] = m.id;
+      box.querySelector('output').textContent = m.elo;
+      box.querySelector('.level-rank').textContent = rankOf(m.elo);
+    });
+  });
 }
 function wireSegs(root, values) {
   root.querySelectorAll('[data-seg]').forEach((box) => {
@@ -739,10 +767,15 @@ async function engineTurn() {
 
   await bookReady;
   if (token !== turnToken) return;
-  let lan = trainMove() || bookMove();
+  const novice = byId[g.opp].novice;
+  // Beginners know no theory; the two better ones know the first few moves.
+  let lan = novice ? (novice >= 4 && g.moves.length < (novice - 3) * 4 ? bookMove() : null) : trainMove() || bookMove();
   let fromBook = !!lan;
   let info = { score: null, changes: 0 };
-  if (!lan) {
+  if (!lan && novice) {
+    try { lan = await novicePick(new Chess(chess.fen()), novice); } catch (e) { console.warn(e); lan = null; }
+    if (token !== turnToken) return;
+  } else if (!lan) {
     let search = clamp(avg * (human ? 0.25 : 0.3), 300, human ? 2500 : 1500);
     if (remaining < 15000) search = Math.min(search, Math.max(remaining * 0.08, Math.min(300, remaining * 0.3)));
     try { info = await runEngine(g.opp, posCommand(g, g.moves), search); } catch (e) { info = { best: null, score: null, changes: 0 }; }
@@ -1260,14 +1293,23 @@ function renderLobby() {
   $('btnCloseGame').hidden = resume.hidden;
   const solved = DRILLS.filter((x) => store.boris[x.id] && store.boris[x.id].solved).length;
   $('borisScore').innerHTML = `הוכחת <span class="num">${solved}/${DRILLS.length}</span>`;
-  $('members').innerHTML = MEMBERS.map((m) => {
-    const r = store.records[m.id];
-    const score = r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : 'טרם נפגשתם';
-    return `<li><button class="member" type="button" data-id="${m.id}">
-      <span class="elo num">${m.elo}</span>
-      <span><span class="name">${esc(m.name)}</span><br><span class="rank">${rankOf(m.elo)}</span></span>
-      <span class="score">${score}</span></button></li>`;
-  }).join('');
+  renderHall();
+}
+
+// The games hall: one slider instead of a card per opponent.
+function hallOpp() {
+  if (byId[store.prefs.hallOpp] && store.prefs.hallOpp !== 'boris') return byId[store.prefs.hallOpp];
+  return MEMBERS.reduce((best, m) => (Math.abs(m.elo - store.rating) < Math.abs(best.elo - store.rating) ? m : best));
+}
+function renderHall() {
+  const m = hallOpp();
+  const r = store.records[m.id];
+  $('hallRange').max = MEMBERS.length - 1;
+  $('hallRange').value = MEMBERS.indexOf(m);
+  $('hallCard').dataset.id = m.id;
+  $('hallCard').innerHTML = `<span class="elo num">${m.elo}</span>
+    <span><span class="name">${esc(m.name)}</span><br><span class="rank">${m.novice ? esc(m.desc) : rankOf(m.elo)}</span></span>
+    <span class="score">${r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : 'טרם נפגשתם'}<br><b>לשחק</b></span>`;
 }
 
 function openSetup(id) {
@@ -1275,7 +1317,7 @@ function openSetup(id) {
   const v = { color: store.prefs.color, tc: store.prefs.tc, pace: store.prefs.pace, volume: store.prefs.volume };
   const open = store.game && !store.game.over;
   const veil = openSheet(`<h2>משחק מול <span class="ltr">${esc(m.name)}</span></h2>
-    <p class="sub">${rankOf(m.elo)} · דירוג <span class="num">${m.elo}</span> · מנוע <span class="ltr">${esc(m.name)} ${esc(m.ver)}</span></p>
+    <p class="sub">${m.novice ? `${esc(m.desc)} · דירוג משוער <span class="num">${m.elo}</span>` : `${rankOf(m.elo)} · דירוג <span class="num">${m.elo}</span> · מנוע <span class="ltr">${esc(m.name)} ${esc(m.ver)}</span>`}</p>
     <div class="field"><span>הצבע שלך</span>${seg('color', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }, { id: 'random', label: 'הגרלה' }], v.color)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
@@ -1290,7 +1332,7 @@ function openSetup(id) {
 }
 
 function openTraining() {
-  const v = { system: store.prefs.trainSystem, opp: byId[store.prefs.trainOpp] ? store.prefs.trainOpp : 'cinnamon', tc: store.prefs.tc, pace: store.prefs.pace };
+  const v = { system: store.prefs.trainSystem, opp: byId[store.prefs.trainOpp] && !byId[store.prefs.trainOpp].novice ? store.prefs.trainOpp : 'cinnamon', tc: store.prefs.tc, pace: store.prefs.pace };
   const systems = [{ id: 'any', label: 'אקראי' }, { id: 'least', label: 'הכי פחות ששיחקתי' }, ...KID_SYSTEMS];
   if (!systems.some((x) => x.id === v.system)) v.system = 'any';
   const log = KID_SYSTEMS.filter((x) => store.training.kid[x.id]).map((x) => {
@@ -1302,7 +1344,7 @@ function openTraining() {
   const veil = openSheet(`<h2>אימון: ההגנה ההודית של המלך</h2>
     <p class="sub">אתה בשחור. בנה את המערך: <span class="ltr">Nf6, g6, Bg7, d6</span> והצרחה. הלבן פותח ב-<span class="ltr">d4</span> ונבנה מולך באחת השיטות. המשחק ידידותי ולא משפיע על הדירוג.</p>
     <div class="field"><span>שיטת הלבן</span>${seg('system', systems, v.system)}</div>
-    <div class="field"><span>יריב האימון, לפי מד כושר</span>${seg('opp', MEMBERS.map((m) => ({ id: m.id, label: String(m.elo) })), v.opp)}</div>
+    <div class="field"><span>יריב האימון, לפי מד כושר</span>${seg('opp', ENGINES.map((m) => ({ id: m.id, label: String(m.elo) })), v.opp)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
     <div class="credits"><b>יומן האימון</b>${log ? `<ul>${log}</ul>` : '<span>עוד לא שיחקת משחק אימון.</span>'}</div>
@@ -1446,13 +1488,14 @@ function openPark() {
   const open = store.game && !store.game.over;
   const veil = openSheet(`<h2>משחק בפארק</h2>
     <p class="sub">שולחן אבן, זקן עם כובע קסקט ומשחק רגיל לגמרי. העונה והשעה מוגרלות בכל משחק. המשחק ידידותי ולא משפיע על הדירוג.</p>
-    <div class="field"><span>באיזו רמה הזקן משחק</span>${seg('opp', MEMBERS.map((m) => ({ id: m.id, label: String(m.elo) })), v.opp)}</div>
+    <div class="field"><span>באיזו רמה הזקן משחק</span>${levelPick('opp', v.opp)}</div>
     <div class="field"><span>הצבע שלך</span>${seg('color', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }, { id: 'random', label: 'הגרלה' }], v.color)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
     <div class="field"><span>קצב התגובה של הזקן</span>${seg('pace', PACES, v.pace)}</div>
     ${open ? '<p class="sub" style="margin:0">יש משחק פתוח. משחק חדש יסגור אותו בלי תוצאה.</p>' : ''}
     <div class="row"><button class="btn" data-a="cancel" type="button">ביטול</button><button class="btn primary" data-a="go" type="button">לשבת לשולחן</button></div>`);
   wireSegs(veil, v);
+  wireLevelPick(veil, v);
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
   veil.querySelector('[data-a=go]').onclick = () => { closeSheets(); newGame(v.opp, { ...v, park: true }); };
 }
@@ -1477,7 +1520,8 @@ function openAbout() {
   openSheet(`<h2>על המועדון</h2>
     <div class="credits">
       <p>היריבים הם מנועי שחמט מתוך האוסף של <a href="https://lucaschess.pythonanywhere.com/" target="_blank" rel="noopener">Lucas Chess</a> (Lucas Monge, רישיון GPL v3), שהומרו לריצה בדפדפן. קוד המקור והשינויים שנעשו בהמרה מפורטים בקובץ README שבמאגר האתר. הדירוגים הם אלה שמופיעים ב-Lucas Chess. בטלפון המנועים מחשבים לאט יותר מבמחשב, ולכן בפועל הם עשויים להיות מעט חלשים יותר.</p>
-      <ul>${MEMBERS.map((m) => `<li><a class="ltr" href="${m.url}" target="_blank" rel="noopener">${esc(m.name)} ${esc(m.ver)}</a> · <span class="ltr">${esc(m.author)}</span>${m.lic ? ` · <span class="ltr">${m.lic}</span>` : ''}</li>`).join('')}</ul>
+      <ul>${ENGINES.map((m) => `<li><a class="ltr" href="${m.url}" target="_blank" rel="noopener">${esc(m.name)} ${esc(m.ver)}</a> · <span class="ltr">${esc(m.author)}</span>${m.lic ? ` · <span class="ltr">${m.lic}</span>` : ''}</li>`).join('')}</ul>
+      <p>חמשת היריבים המתחילים אינם מנועים של Lucas Chess. אלה תוכניות קטנות שנכתבו לאפליקציה הזאת, והדירוג שלהם הוא הערכה ולא מדידה.</p>
       <p>הכלים הם ערכת Cburnett (Colin M.L. Burnett) כפי שהיא מופצת עם Lucas Chess. ספר הפתיחות הוא fics15 של Lucas Chess, שנבנה ממשחקים של שחקני מועדון. מנוע הניתוח הוא Stockfish בגרסת הדפדפן stockfish.js (רישיון GPL v3). חוקי המשחק: ספריית <span class="ltr">chess.js</span>.</p>
       <p>הדירוג והתוצאות נשמרים בדפדפן הזה בלבד.</p>
     </div>
@@ -1487,12 +1531,12 @@ function openAbout() {
 function openRating() {
   const veil = openSheet(`<h2>הדירוג שלך</h2>
     <p class="sub">הזן את מד הכושר שלך. מכאן הוא יתעדכן אחרי כל משחק מדורג.</p>
-    <div class="field"><span>דירוג</span><input type="number" id="ratingInput" min="800" max="2800" step="1" value="${store.rating}" inputmode="numeric"></div>
+    <div class="field"><span>דירוג</span><input type="number" id="ratingInput" min="100" max="2800" step="1" value="${store.rating}" inputmode="numeric"></div>
     <div class="row"><button class="btn" data-a="cancel" type="button">ביטול</button><button class="btn primary" data-a="save" type="button">שמירה</button></div>`);
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
   veil.querySelector('[data-a=save]').onclick = () => {
     const n = Math.round(+veil.querySelector('#ratingInput').value);
-    if (!(n >= 800 && n <= 2800)) return toast('דירוג בין 800 ל-2800');
+    if (!(n >= 100 && n <= 2800)) return toast('דירוג בין 100 ל-2800');
     store.rating = n;
     saveStore();
     veil.remove();
@@ -1519,7 +1563,8 @@ function start(hotData) {
   loadStore(hotData);
   $('board').addEventListener('click', (e) => { if (performance.now() < suppressClickUntil) return; const b = e.target.closest('.sq'); if (b) onSquare(b.dataset.sq); });
   wireDrag();
-  $('members').addEventListener('click', (e) => { const b = e.target.closest('.member'); if (b) openSetup(b.dataset.id); });
+  $('hallCard').addEventListener('click', () => openSetup($('hallCard').dataset.id));
+  $('hallRange').addEventListener('input', (e) => { store.prefs.hallOpp = MEMBERS[+e.target.value].id; saveStore(); renderHall(); });
   $('btnResume').onclick = enterGame;
   $('btnAbout').onclick = openAbout;
   $('btnTrainKid').onclick = openTraining;
