@@ -1,7 +1,7 @@
-// The park: a pixel-art scene around a stone chess table, in the spirit of mid-80s home
-// computer games. It only draws. The game itself (rules, opponent, clocks) lives in app.js,
+// Pixel-art scenes around a chess table, in the spirit of mid-80s home computer games:
+// 'park' (the old man's stone table outdoors) and 'study' (Boris's room). A scene only draws. The game itself (rules, opponent, clocks) lives in app.js,
 // which tells the scene what position to show and when a piece moves.
-export function createPark(cv, bubble) {
+export function createPark(cv, bubble, kind = 'park') {
 let g = cv.getContext('2d');
 
 // ---------------------------------------------------------------- canvas and palette
@@ -115,7 +115,17 @@ function addGuest(special) {
 }
 addGuest(); addGuest();
 
-const JOKES = [
+const JOKES = kind === 'study' ? [
+  'הניצחון בדרך. ההיסטוריה לא ממהרת, אבל היא בצד שלי.',
+  'יחסי הכוחות עומדים להתהפך. באופן דיאלקטי, כמובן.',
+  'כל רגלי הוא פרולטר. חכה שיתאגדו.',
+  'הסתירות הפנימיות של העמדה שלך כבר מבשילות.',
+  'ההיסטוריה בצד המדוכאים. כרגע המדוכא זה אני.',
+  'פס ייצור, חבר. מסע אחרי מסע אחרי מסע.',
+  'זה לא הפסד. זו נסיגה טקטית לקראת השלב הבא.',
+  'רגע, אני רק מלחים משהו. תמשיך לחשוב.',
+  'התנאים האובייקטיביים בשלים. חסר רק מסע אחד.',
+] : [
   'בפארק הזה שיחקתי עוד לפני שנטעו את העצים.',
   'הסנאי? סתם סנאי. אל תסתכל עליו.',
   'מסע טוב. כמעט כמו שלימדו אותנו ב... לא משנה.',
@@ -133,7 +143,7 @@ function startSaucer() { if (!saucer.on) { saucer.on = true; saucer.x = -30; sau
 function startMole() { if (mole.state === 'under') { mole.state = 'up'; mole.t = 0; } }
 function startWind() { wind.gust = 90; const kinds = SEASONS[season].fall || 'yob'; for (let i = 0; i < 30; i++) drift.push({ x: -Math.random() * 90, y: 30 + Math.random() * 270, vx: 1.6 + Math.random() * 1.6, vy: 0.25, ph: Math.random() * 6, c: kinds[i % kinds.length] }); }
 
-function stepActors() {
+function stepPark() {
   wind.gust = Math.max(0, wind.gust - 1);
   wind.power += ((wind.gust ? 3 : 1) - wind.power) * 0.06;
   // autumn leaves, spring petals and snow keep falling on their own
@@ -229,6 +239,18 @@ function person(x, y, look, back, walking) {
   }
 }
 
+function drawKid() {
+  // the young player, seen from behind, in front of the table
+  const kx = 100, ky = 260;
+  rect(kx - 16, ky + 12, 32, 24, 'r'); rect(kx - 16, ky + 12, 32, 2, 'o');
+  rect(kx - 4, ky + 8, 8, 5, 'f');
+  rect(kx - 8, ky - 3, 16, 12, 'k'); rect(kx - 9, ky, 18, 6, 'k'); rect(kx - 6, ky - 4, 12, 2, 'k');
+  const kr = kid.reach > 0 ? 8 : 0;
+  rect(kx + 16, ky + 6 - kr, 5, 16 + kr, 'r'); rect(kx + 16, ky + 3 - kr, 5, 3, 'f');
+  if (kid.scratch > 0) { rect(kx - 21, ky + 2, 5, 18, 'r'); rect(kx - 18, ky - 4 + ((T >> 1) & 1), 6, 4, 'f'); }
+  else { rect(kx - 21, ky + 8, 5, 14, 'r'); rect(kx - 21, ky + 5, 5, 3, 'f'); }
+}
+
 function drawBoard() {
   rect(BX - 2, BY - 2, SQ * 8 + 4, SQ * 8 + 4, 'k');
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) rect(BX + f * SQ, BY + r * SQ, SQ, SQ, (f + r) % 2 ? '#a9743a' : '#d6cfb8');
@@ -240,7 +262,7 @@ function drawBoard() {
   }
 }
 
-function drawScene() {
+function drawPark() {
   const night = hour === 2;
   rect(0, 0, W, 74, 's'); rect(0, 52, W, 22, 'S');
   if (night) { disc(120, 18, 7, '#f4f1d0'); disc(123, 16, 6, 's'); for (let i = 0; i < 16; i++) if ((T + i * 5) % 40 > 3) px(46 + (i * 37) % 110, 4 + (i * 13) % 44, 'w'); }
@@ -302,15 +324,7 @@ function drawScene() {
   rect(33, 116, 140, 140, 't'); rect(30, 112, 140, 140, 'e'); rect(30, 112, 140, 2, 'E'); rect(30, 112, 2, 140, 'E');
   drawBoard();
 
-  // the young player, seen from behind, in front of the table
-  const kx = 100, ky = 260;
-  rect(kx - 16, ky + 12, 32, 24, 'r'); rect(kx - 16, ky + 12, 32, 2, 'o');
-  rect(kx - 4, ky + 8, 8, 5, 'f');
-  rect(kx - 8, ky - 3, 16, 12, 'k'); rect(kx - 9, ky, 18, 6, 'k'); rect(kx - 6, ky - 4, 12, 2, 'k');
-  const kr = kid.reach > 0 ? 8 : 0;
-  rect(kx + 16, ky + 6 - kr, 5, 16 + kr, 'r'); rect(kx + 16, ky + 3 - kr, 5, 3, 'f');
-  if (kid.scratch > 0) { rect(kx - 21, ky + 2, 5, 18, 'r'); rect(kx - 18, ky - 4 + ((T >> 1) & 1), 6, 4, 'f'); }
-  else { rect(kx - 21, ky + 8, 5, 14, 'r'); rect(kx - 21, ky + 5, 5, 3, 'f'); }
+  drawKid();
 
   // spectators in front of the table
   guests.forEach((q, i) => { if (q && SLOTS[i].back) person(SLOTS[i].x + Math.round(q.dx), SLOTS[i].y, q.look, true, q.dx !== 0); });
@@ -336,6 +350,124 @@ function drawScene() {
   if (wind.gust > 20) for (let i = 0; i < 6; i++) rect((T * 5 + i * 47) % (W + 40) - 20, 40 + i * 50 + Math.round(Math.sin(T / 4 + i) * 2), 9, 1, 'w');
 }
 
+// ---------------------------------------------------------------- Boris's room
+const boris = { blink: 0, glasses: 0 };
+const smoke = [], notes = [];
+const toy = { on: false, x: -12 };
+const BOOK_COLOURS = ['r', 'n', 'y', 'o', 'G', 'E', 'p', 't', 'B', 's'];
+function stepStudy() {
+  if (boris.blink > 0) boris.blink--; else if (Math.random() < 0.02) boris.blink = 3;
+  if (boris.glasses > 0) boris.glasses--; else if (Math.random() < 0.004) boris.glasses = 22;
+  if (oldMan.reach > 0) oldMan.reach--;
+  if (kid.reach > 0) kid.reach--;
+  if (kid.scratch > 0) kid.scratch--; else if (Math.random() < 0.004) kid.scratch = 24;
+  // solder smoke and steam from the tea
+  if (T % 5 === 0) smoke.push({ x: 163, y: 78, life: 26 });
+  if (T % 7 === 0) smoke.push({ x: 158 + (T % 2), y: 108, life: 14 });
+  for (const p of smoke) { p.y -= 0.7; p.x += Math.sin((T + p.y) / 4) * 0.4; p.life--; }
+  for (let i = smoke.length - 1; i >= 0; i--) if (smoke[i].life <= 0) smoke.splice(i, 1);
+  // now and then the radio plays, and a wind-up robot crosses the floor
+  if (T % 300 > 180 && T % 12 === 0) notes.push({ x: 180, y: 64, life: 30 });
+  for (const n of notes) { n.y -= 0.8; n.x += Math.sin((T + n.life) / 3) * 0.6; n.life--; }
+  for (let i = notes.length - 1; i >= 0; i--) if (notes[i].life <= 0) notes.splice(i, 1);
+  if (T % 640 === 300) { toy.on = true; toy.x = -12; }
+  if (toy.on) { toy.x += 0.8; if (toy.x > W + 12) toy.on = false; }
+  if (T % 260 === 200 && bubble.hidden) say(JOKES[Math.floor(Math.random() * JOKES.length)]);
+  if (!bubble.hidden && T > bubbleUntil) bubble.hidden = true;
+}
+
+function frame(x, y, draw) {
+  rect(x, y, 24, 28, 'y'); rect(x + 1, y + 1, 22, 26, 'b'); rect(x + 3, y + 3, 18, 22, '#e8dcc0');
+  draw(x + 3, y + 3);
+}
+
+function drawStudy() {
+  // wall, wainscot and floorboards
+  rect(0, 0, W, 104, '#6b3a3a');
+  for (let y = 6; y < 96; y += 10) for (let x = (y % 20 ? 4 : 9); x < W; x += 10) px(x, y, '#804a4a');
+  rect(0, 96, W, 8, 'b'); rect(0, 96, W, 1, 'B');
+  rect(0, 104, W, H - 104, 'B');
+  for (let y = 104; y < H; y += 12) { rect(0, y, W, 1, 'b'); for (let x = (y * 5) % 37; x < W; x += 37) rect(x, y, 1, 12, 'b'); }
+  // rug under the table
+  rect(14, 106, 172, 162, 'r'); rect(17, 109, 166, 156, '#8e2a20');
+  for (let x = 20; x < 180; x += 8) { rect(x, 111, 4, 1, 'y'); rect(x, 262, 4, 1, 'y'); }
+  for (let y = 114; y < 262; y += 8) { rect(19, y, 1, 4, 'y'); rect(180, y, 1, 4, 'y'); }
+
+  // the bookcase: four crammed shelves and more books lying on top of the rows
+  rect(2, 4, 62, 94, 'b'); rect(2, 4, 62, 2, 'B');
+  for (let shelf = 0; shelf < 4; shelf++) {
+    const top = 8 + shelf * 22;
+    rect(4, top, 58, 20, '#2e1a0e');
+    let x = 5, k = shelf * 17;
+    while (x < 58) {
+      const w = 3 + (k * 7) % 3, h = 12 + (k * 5) % 7;
+      if ((k * 11) % 13 === 0 && x < 50) { rect(x, top + 16, 9, 4, BOOK_COLOURS[k % 10]); rect(x + 1, top + 13, 8, 3, BOOK_COLOURS[(k + 3) % 10]); x += 10; }   // a small pile lying flat
+      else { rect(x, top + 20 - h, w, h, BOOK_COLOURS[k % 10]); px(x + 1, top + 22 - h, 'w'); x += w + 1; }
+      k++;
+    }
+  }
+  // three framed pictures: a red star, a factory, a car off the production line
+  frame(70, 8, (x, y) => { for (const [dx, dy, w] of [[8, 3, 2], [7, 5, 4], [2, 8, 14], [4, 10, 10], [5, 12, 8], [4, 14, 4], [10, 14, 4], [3, 16, 3], [12, 16, 3]]) rect(x + dx, y + dy, w, 2, 'r'); });
+  frame(98, 8, (x, y) => { rect(x + 2, y + 12, 14, 9, 'e'); rect(x + 4, y + 5, 3, 7, 'e'); rect(x + 11, y + 7, 3, 5, 'e'); rect(x + 3, y + 15, 3, 3, 'y'); rect(x + 8, y + 15, 3, 3, 'y'); px(x + 5, y + 3 - ((T >> 3) & 1), 'E'); px(x + 12, y + 5 - ((T >> 3) & 1), 'E'); });
+  frame(126, 8, (x, y) => { rect(x + 2, y + 12, 14, 4, 'k'); rect(x + 5, y + 8, 7, 4, 'k'); rect(x + 6, y + 9, 2, 2, 'S'); rect(x + 9, y + 9, 2, 2, 'S'); disc(x + 5, y + 17, 2, 'k'); disc(x + 13, y + 17, 2, 'k'); px(x + 5, y + 17, 'E'); px(x + 13, y + 17, 'E'); });
+  // wall clock with a pendulum
+  disc(176, 14, 8, 'b'); disc(176, 14, 6, '#f1ead9'); rect(176, 10, 1, 4, 'k'); rect(176, 14, 3, 1, 'k');
+  const swing = Math.round(Math.sin(T / 5) * 3); rect(176 + Math.round(swing / 2), 22, 1, 7, 'y'); disc(176 + swing, 30, 2, 'y');
+
+  // the electronics bench: oscilloscope, soldering iron, radio
+  rect(134, 84, 64, 4, 'B'); rect(136, 88, 3, 10, 'b'); rect(193, 88, 3, 10, 'b');
+  rect(138, 60, 24, 24, 'e'); rect(138, 60, 24, 1, 'E'); rect(140, 62, 15, 13, '#06260f');
+  for (let i = 0; i < 15; i++) px(140 + i, 68 + Math.round(Math.sin((i + T) / 2.2) * 4.5), 'G');
+  px(158, 64, 'y'); px(158, 68, 'r'); px(158, 72, 'E'); rect(141, 78, 8, 2, 'k'); rect(152, 78, 6, 2, 'k');
+  rect(164, 80, 8, 2, 'e'); rect(160, 78, 5, 2, 'o'); px(159, 78, (T >> 1) & 1 ? 'y' : 'w');                       // soldering iron, hot tip
+  rect(174, 68, 22, 16, 'b'); rect(174, 68, 22, 1, 'B'); for (let y = 71; y < 82; y += 2) rect(176, y, 9, 1, 'k');
+  disc(190, 76, 3, 'E'); px(190, 76, 'k'); px(194, 70, T % 300 > 180 && (T >> 2) & 1 ? 'r' : '#5a1a14'); rect(195, 54, 1, 14, 'E');
+  disc(150, 92, 3, 'r'); px(150, 92, 'k'); disc(186, 93, 2, 'n'); for (let i = 0; i < 12; i++) px(154 + i * 2, 95 + (i % 3), 'y');   // spools and loose wire
+  for (const p of smoke) px(p.x, p.y, p.life > 10 ? 'E' : 'e');
+  for (const n of notes) { rect(n.x, n.y, 1, 4, 'w'); rect(n.x - 1, n.y + 3, 2, 2, 'w'); px(n.x + 1, n.y, 'w'); }
+
+  // Boris, round and comfortable, behind the table
+  const ox = 100;
+  disc(ox, 104, 21, '#3d5a3a'); rect(ox - 3, 86, 6, 22, 'w'); rect(ox - 4, 86, 8, 3, 'r');                         // cardigan, shirt, bow tie
+  disc(ox, 72, 10, 'f'); rect(ox - 11, 70, 2, 7, 'e'); rect(ox + 9, 70, 2, 7, 'e');                                // head, hair at the sides
+  const gy = boris.glasses > 0 ? 67 : 68;
+  rect(ox - 8, gy, 6, 5, 'k'); rect(ox + 2, gy, 6, 5, 'k'); rect(ox - 2, gy + 1, 4, 1, 'k');
+  rect(ox - 7, gy + 1, 4, 3, 'S'); rect(ox + 3, gy + 1, 4, 3, 'S');
+  if (boris.blink === 0) { px(ox - 5, gy + 2, 'k'); px(ox + 5, gy + 2, 'k'); }
+  rect(ox - 6, 76, 12, 2, 'e'); rect(ox - 7, 77, 3, 2, 'e'); rect(ox + 4, 77, 3, 2, 'e');                          // moustache
+  if (!bubble.hidden && (T >> 2) & 1) rect(ox - 1, 79, 3, 1, 'k');
+  const reach = oldMan.reach > 0 ? 6 : 0;
+  rect(ox + 16, 98, 7, 14 + reach, '#3d5a3a'); rect(ox + 17, 110 + reach, 5, 3, 'f');
+  if (!bubble.hidden) { rect(ox - 24, 84, 6, 16, '#3d5a3a'); rect(ox - 23, 80, 4, 4, 'f'); rect(ox - 22, 75, 2, 5, 'f'); }   // a finger in the air while he speaks
+  else if (boris.glasses > 0) { rect(ox - 20, 80, 6, 20, '#3d5a3a'); rect(ox - 14, 70, 4, 4, 'f'); rect(ox - 18, 74, 6, 6, '#3d5a3a'); }   // adjusting his glasses
+  else { rect(ox - 23, 98, 7, 14, '#3d5a3a'); rect(ox - 22, 110, 5, 3, 'f'); }
+  if (oldMan.thinking) for (let i = 0; i < 3; i++) if (((T >> 2) % 4) > i) rect(ox + 14 + i * 5, 58 - i * 2, 3, 3, 'w');
+
+  // table, board, a glass of tea at the corner
+  rect(33, 116, 140, 140, '#3a2212'); rect(30, 112, 140, 140, 'b'); rect(30, 112, 140, 2, 'B'); rect(30, 112, 2, 140, 'B');
+  drawBoard();
+  rect(155, 113, 6, 5, 'E'); rect(156, 114, 4, 3, 'o'); rect(161, 114, 2, 2, 'E');
+  drawKid();
+
+  // a pile of books with a sleeping cat, lower left
+  rect(4, 284, 22, 5, 'n'); rect(6, 279, 20, 5, 'y'); rect(5, 274, 19, 5, 'r'); rect(7, 270, 16, 4, 't');
+  disc(14, 264, 6, 'e'); disc(21, 262, 4, 'e'); px(19, 258, 'e'); px(23, 258, 'e'); rect(20, 262, 2, 1, 'k');
+  rect(5, 266 - (((T >> 4) & 3) === 0 ? 2 : 0), 2, 4, 'e');                                                        // the tail twitches
+  // the wind-up robot
+  if (toy.on) {
+    const x = Math.round(toy.x), step = (T >> 1) & 1;
+    rect(x, 296, 8, 7, 'E'); rect(x + 1, 291, 6, 5, 'e'); px(x + 2, 293, 'r'); px(x + 5, 293, 'r'); rect(x + 3, 288, 1, 3, 'e'); px(x + 3, 287, 'y');
+    rect(x + 1, 303, 2, 2 + step, 'k'); rect(x + 5, 303, 2, 3 - step, 'k'); rect(x - 2, 298, 2, 1, 'y');
+  }
+
+  // lamp over the table: shade, then a soft pool of light
+  rect(100, 0, 1, 8, 'k'); rect(94, 8, 13, 2, 'y'); rect(91, 10, 19, 3, 'o'); rect(89, 13, 23, 1, 'y');
+  g.globalAlpha = 0.09; disc(100, 182, 96, '#ffe9a0'); g.globalAlpha = 1;
+}
+
+function stepActors() { if (kind === 'study') stepStudy(); else stepPark(); }
+function drawScene() { if (kind === 'study') drawStudy(); else drawPark(); }
+
 // ---------------------------------------------------------------- loop, about 15 frames a second
 let last = 0, running = false;
 function loop(now) {
@@ -347,8 +479,8 @@ function loop(now) {
 }
 // The season and the hour are drawn by lot for every game.
 function randomScene() {
-  season = Math.floor(Math.random() * SEASONS.length);
-  hour = Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
+  season = kind === 'study' ? 0 : Math.floor(Math.random() * SEASONS.length);
+  hour = kind === 'study' || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
   drift.length = 0;
   applyLook();
 }

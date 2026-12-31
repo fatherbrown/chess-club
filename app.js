@@ -285,11 +285,13 @@ let turnToken = 0;       // invalidates a pending engine turn
 let engineBusy = false;
 let lastTickSec = -1;
 let review = null;       // set while a finished game is being analysed
-let park = null;         // the park scene, created the first time a park game opens
+let park = null;         // the scene on screen now: the park, or Boris's room
+const scenes = {};       // each scene is created the first time it is needed
+const sceneOf = (g) => (g.park ? 'park' : g.opp === 'boris' ? 'study' : null);
 // In the park the opponent is the old man, whichever engine plays for him.
 const oppName = (g) => (g.park ? 'הזקן' : byId[g.opp].name);
-// A park game can also be shown on the ordinary board (game.plain) and switched back.
-const inPark = () => !!(game && game.park && !game.plain && park);
+// A game with a scene can also be shown on the ordinary board (game.plain) and switched back.
+const inPark = () => !!(game && sceneOf(game) && !game.plain && park);
 const lanMove = (lan) => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
 const sqEls = {};
 
@@ -405,17 +407,17 @@ function rememberPosition(fen, me, name) {
   saveStore();
 }
 
-// Shows a park game either in the park or on the ordinary board.
+// Shows a game that has a scene either inside it or on the ordinary board.
 function showParkView() {
-  const on = !!(game && game.park && !game.plain);
+  const on = !!(game && sceneOf(game) && !game.plain);
   $('game').classList.toggle('park', on);
   $('parkCanvas').hidden = !on;
   if (park) { if (on) park.start(); else park.stop(); }
-  $('btnParkView').hidden = !(game && game.park);
-  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : 'חזרה לפארק';
+  $('btnParkView').hidden = !(game && sceneOf(game));
+  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park ? 'חזרה לפארק' : 'חזרה לחדר של בוריס';
 }
 function toggleParkView() {
-  if (!game || !game.park) return;
+  if (!game || !sceneOf(game)) return;
   game.plain = !game.plain;
   saveStore();
   showParkView();
@@ -433,10 +435,10 @@ function enterGame() {
   engineBusy = false;
   $('lobby').hidden = true;
   $('game').hidden = false;
-  if (game.park) {
-    if (!park) park = createPark($('parkCanvas'), $('parkBubble'));
-    park.newScene();
-  }
+  if (park) park.stop();
+  const kind = sceneOf(game);
+  park = kind ? scenes[kind] || (scenes[kind] = createPark($('parkCanvas'), $('parkBubble'), kind)) : null;
+  if (park) park.newScene();
   showParkView();
   if (inPark() && !game.over && game.moves.length === 0) setTimeout(() => { if (inPark() && !game.over) park.joke(); }, 1800);
   buildBoard();
@@ -541,7 +543,7 @@ function endGame(result, reason) {
     }
   }
   game.over = { result, reason, myScore, delta };
-  if (inPark()) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
+  if (inPark() && game.park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
   saveStore();
   renderAll();
   setTimeout(showResult, 500);
@@ -967,7 +969,7 @@ function renderMoves() {
   el.innerHTML = html || '<span class="n">המשחק עוד לא התחיל</span>';
   const now = el.querySelector('.cur');
   if (review && now) now.scrollIntoView({ block: 'nearest', inline: 'center' });
-  else el.scrollLeft = el.scrollWidth;
+  else { el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight; }
 }
 
 function renderSides() {
@@ -1057,6 +1059,7 @@ function showDrillResult() {
     head = 'בוריס צדק הפעם';
     line = any(['אמרתי לך שזה מנצח. הטכניקה שלי עוד במקומה.', 'נשברת. קורה לטובים ביותר, וגם לך.']);
   }
+  if (inPark()) park.say(line);
   const spec = dr.id ? DRILLS.find((x) => x.id === dr.id) : { title: dr.title, fen: game.fen, me: game.me };
   const veil = openSheet(`<h2 class="result-big">${head}</h2>
     <p class="sub">${esc(dr.title)} · ${esc(o.reason)}</p>
