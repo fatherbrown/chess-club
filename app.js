@@ -20,13 +20,14 @@ byId.boris = { id: 'boris', name: 'בוריס', ver: '', elo: null };
 // Endgame drills. Positions are from the Lucas Chess training files (Rui Grafino, Victor Perez)
 // and the standard textbook positions; each was checked against the strong engine.
 // me: the side the player takes. goal: what the player has to prove.
+// random: the basic mates start from a different position every time (see randomMateFen).
 // until: when a win counts - 'mate', 'promote' (a safe promotion) or 'resign' (Boris gives up).
 const DRILLS = [
-  { id: 'kqk', title: 'מט במלכה', fen: '8/8/6K1/8/3k4/8/8/1Q6 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+  { id: 'kqk', random: 'q', title: 'מט במלכה', fen: '8/8/6K1/8/3k4/8/8/1Q6 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
     claim: 'מלכה? היא רק תרוץ סביבי עד שתיתן לי פט. מאה פעם ראיתי את זה.' },
-  { id: 'krk', title: 'מט בצריח', fen: '3k4/8/3K4/8/8/3R4/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+  { id: 'krk', random: 'r', title: 'מט בצריח', fen: '3k4/8/3K4/8/8/3R4/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
     claim: 'מלך בודד נגד מלך וצריח זה תיקו, אם יודעים לאן לברוח. ואני יודע.' },
-  { id: 'kbbk', title: 'מט בשני רצים', fen: '4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
+  { id: 'kbbk', random: 'bb', title: 'מט בשני רצים', fen: '4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
     claim: 'שני רצים? עד שתצליח לתאם ביניהם יעברו חמישים מסעים ונלך הביתה.' },
   { id: 'kpk-win', title: 'מלך ורגלי: המלך לפני הרגלי', fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
     claim: 'רגלי אחד, והמלך שלי עומד בדיוק מולו. משם לא זזים. תיקו.' },
@@ -324,7 +325,48 @@ function newGame(oppId, setup) {
   enterGame();
 }
 
+// A fresh starting position for a basic mate: king and queen, rook or two bishops against a
+// bare king, White to move. The strong engine confirms it is a real win that takes some work.
+async function randomMateFen(kind) {
+  const file = (i) => i % 8, rank = (i) => i >> 3;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const picks = new Set();
+    while (picks.size < (kind === 'bb' ? 4 : 3)) picks.add(Math.floor(Math.random() * 64));
+    const [wk, bk, p1, p2] = [...picks];
+    if (Math.abs(file(wk) - file(bk)) <= 1 && Math.abs(rank(wk) - rank(bk)) <= 1) continue;      // kings may not touch
+    if (kind === 'bb' && (file(p1) + rank(p1)) % 2 === (file(p2) + rank(p2)) % 2) continue;      // bishops on both colours
+    const at = { [wk]: 'K', [bk]: 'k', [p1]: kind === 'q' ? 'Q' : kind === 'r' ? 'R' : 'B' };
+    if (kind === 'bb') at[p2] = 'B';
+    let fen = '';
+    for (let r = 7; r >= 0; r--) {
+      let gap = 0;
+      for (let f = 0; f < 8; f++) {
+        const p = at[r * 8 + f];
+        if (!p) { gap++; continue; }
+        if (gap) { fen += gap; gap = 0; }
+        fen += p;
+      }
+      if (gap) fen += gap;
+      if (r) fen += '/';
+    }
+    fen += ' w - - 0 1';
+    if (positionProblem(fen)) continue;
+    let res;
+    try { res = await evaluate('position fen ' + fen, 250); } catch (e) { return null; }
+    const sc = res.score;
+    if (!sc) continue;
+    const longEnough = sc.type === 'mate' ? sc.value >= (kind === 'q' ? 5 : 8) : sc.value >= 3000;
+    if (longEnough) return fen;
+  }
+  return null;
+}
+
 async function startBoris(spec) {
+  if (spec.random) {
+    toast('בוריס מסדר את הכלים…');
+    const fen = await randomMateFen(spec.random);
+    if (fen) spec = { ...spec, fen };
+  }
   let goal = spec.goal, until = spec.until;
   if (goal === undefined) {
     // a position of the player's own: the engine decides what there is to prove
@@ -944,11 +986,36 @@ function renderAll() { renderBoard(); renderMoves(); renderSides(); renderStatus
 
 function showDrillResult() {
   const o = game.over, dr = game.drill;
+  const any = (lines) => lines[Math.floor(Math.random() * lines.length)];
+  const resigned = o.reason === 'כניעה';
   let head, line;
-  if (!dr.goal) { head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו'; line = 'משחק יפה. נשחק עוד אחת?'; }
-  else if (dr.success && !dr.failed) { head = 'הוכחת את זה'; line = dr.goal === 'win' ? 'טוב, טוב. הפעם היה לך מזל. יש לי עוד עמדה בשבילך.' : 'החזקת. אבל בפעם הבאה אני מוצא את הדרך.'; }
-  else if (dr.success) { head = 'הגעת לתוצאה, עם עזרה'; line = 'זה נספר רק אם לא טועים בדרך. שוב?'; }
-  else { head = 'בוריס צדק הפעם'; line = dr.goal === 'win' ? 'אמרתי לך שזה תיקו. רוצה לנסות שוב?' : 'אמרתי לך שזה מנצח. רוצה לנסות שוב?'; }
+  if (!dr.goal) {
+    head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו';
+    line = any(['משחק יפה. נשחק עוד אחת?', 'עמדה מעניינת הבאת. יש לך עוד כאלה?']);
+  } else if (resigned) {
+    head = 'נכנעת';
+    line = any(['נכנעת? עוד לא הספקתי להתחמם.', 'כניעה היא לא הוכחה. חוזרים לעמדה?', 'כבר? חשבתי שנשב כאן עד הערב.']);
+  } else if (dr.success && !dr.failed) {
+    head = 'הוכחת את זה';
+    line = dr.goal === 'win'
+      ? any(['טוב, טוב. הפעם היה לך מזל. יש לי עוד עמדה בשבילך.', 'הממ. כנראה הזזתי את המלך לא נכון במסע השלישי. שוב?', 'בסדר, זה מנצח. אבל רק כשמשחקים מדויק.'])
+      : any(['החזקת. אבל בפעם הבאה אני מוצא את הדרך.', 'תיקו?! בזמני היו נשברים כאן אחרי עשרה מסעים.', 'טוב, אז זה תיקו. אף פעם לא אמרתי אחרת.']);
+  } else if (dr.success) {
+    head = 'הגעת לתוצאה, עם עזרה';
+    line = any(['זה נספר רק אם לא טועים בדרך. שוב?', 'ראיתי את המסע ההוא. גם אתה ראית. שוב, ונקי הפעם.']);
+  } else if (dr.goal === 'win' && o.reason === 'פט') {
+    head = 'פט';
+    line = any(['פט! מאה פעם ראיתי את זה, ועכשיו מאה ואחת.', 'פט. המלך שלי מודה לך מקרב לב.']);
+  } else if (dr.goal === 'win' && o.myScore === 0.5) {
+    head = 'בוריס צדק הפעם';
+    line = any(['תיקו. בדיוק כמו שאמרתי.', 'אמרתי לך שזה תיקו. רוצה לנסות שוב?']);
+  } else if (dr.goal === 'win') {
+    head = 'בוריס ניצח';
+    line = any(['באת לנצח וקיבלת מט. זה אפילו יותר טוב ממה שהבטחתי.', 'לזה אפילו אני לא ציפיתי.']);
+  } else {
+    head = 'בוריס צדק הפעם';
+    line = any(['אמרתי לך שזה מנצח. הטכניקה שלי עוד במקומה.', 'נשברת. קורה לטובים ביותר, וגם לך.']);
+  }
   const spec = dr.id ? DRILLS.find((x) => x.id === dr.id) : { title: dr.title, fen: game.fen, me: game.me };
   const veil = openSheet(`<h2 class="result-big">${head}</h2>
     <p class="sub">${esc(dr.title)} · ${esc(o.reason)}</p>
