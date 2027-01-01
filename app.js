@@ -45,7 +45,7 @@ const eloOf = (g) => (g.level && byId[g.opp].scene ? NOVICES[g.level - 1].elo : 
 function faceIcon(id) {
   const c = document.createElement('canvas'); c.width = c.height = 16;
   const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const look = { duck: ['#7ec8f0', '#1f8a2c'], reader: ['#e9d7b8', '#b05cc9'], shooter: ['#33415c', '#1a2a6c'], tiny: ['#f7c6d9', '#f06fa8'], streamer: ['#1b1630', '#111111'], artist: ['#f3ead6', '#2f8f3a'] }[id];
+  const look = { duck: ['#7ec8f0', '#1f8a2c'], reader: ['#e9d7b8', '#b05cc9'], shooter: ['#33415c', '#1a2a6c'], tiny: ['#f7c6d9', '#f06fa8'], streamer: ['#1b1630', '#3fbf4a'], artist: ['#f3ead6', '#2f8f3a'] }[id];
   r(0, 0, 16, 16, look[0]); r(2, 13, 12, 3, look[1]); r(7, 11, 2, 2, '#d9a57a');
   r(4, 4, 8, 8, '#f0b888'); r(5, 7, 2, 2, '#000'); r(9, 7, 2, 2, '#000'); r(5, 7, 1, 1, '#fff'); r(9, 7, 1, 1, '#fff'); r(7, 10, 2, 1, '#c0392b');
   if (id === 'duck') { r(3, 2, 10, 3, '#000'); r(3, 4, 2, 3, '#000'); r(11, 4, 1, 2, '#000'); r(7, 1, 3, 1, '#000'); r(12, 11, 3, 2, '#fff'); r(15, 12, 1, 1, '#e07b24'); }

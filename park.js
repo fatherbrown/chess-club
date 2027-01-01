@@ -279,6 +279,9 @@ function person(x, y, look, back, walking) {
 function drawKid() {
   // the young player, seen from behind, in front of the table
   const kx = 100, ky = 260;
+  // a stool, and legs: the player is a whole person
+  rect(kx - 15, ky + 40, 3, 13, 'b'); rect(kx + 12, ky + 40, 3, 13, 'b'); rect(kx - 17, ky + 36, 34, 5, 'B');
+  rect(kx - 12, ky + 41, 9, 10, 'n'); rect(kx + 3, ky + 41, 9, 10, 'n'); rect(kx - 13, ky + 51, 11, 4, 'k'); rect(kx + 2, ky + 51, 11, 4, 'k');
   rect(kx - 16, ky + 12, 32, 24, 'r'); rect(kx - 16, ky + 12, 32, 2, 'o');
   rect(kx - 4, ky + 8, 8, 5, 'f');
   rect(kx - 8, ky - 3, 16, 12, 'k'); rect(kx - 9, ky, 18, 6, 'k'); rect(kx - 6, ky - 4, 12, 2, 'k');
@@ -337,6 +340,7 @@ function drawPark() {
   // the old man, seated behind the table
   const ox = 100, oy = 72 - Math.round(oldMan.lift);
   if (!oldMan.gone) {
+  if (oldMan.lift > 0) { rect(ox - 11, oy + 43, 9, 15, 'n'); rect(ox + 2, oy + 43, 9, 15, 'n'); rect(ox - 12, oy + 58, 11, 4, 'k'); rect(ox + 1, oy + 58, 11, 4, 'k'); }   // his legs, once the beam lifts him clear of the table
   rect(ox - 14, oy + 17, 28, 26, 'b'); rect(ox - 14, oy + 17, 28, 2, 'B'); rect(ox - 2, oy + 17, 4, 12, season === 2 ? 'r' : 'E');
   rect(ox - 7, oy + 4, 14, 10, 'f');
   rect(ox - 8, oy, 16, 4, 'e'); rect(ox - 10, oy + 3, 20, 2, 'k');
@@ -852,9 +856,9 @@ function drawStreamRoom() {
   for (let i = 0; i < 6; i++) { const y = 26 + ((i * 6 - (T >> 2)) % 30 + 30) % 30; rect(166, y, 3, 2, ['s', 'g', 'y', 'p', 'r', 'o'][i]); rect(170, y, 8 + (i * 5) % 14, 2, 'E'); }
   for (let i = 0; i < 3; i++) { const t = (T + i * 37) % 110; if (t < 40) { const x = 138 + i * 10, y = 52 - t; rect(x, y, 2, 2, 'r'); rect(x + 3, y, 2, 2, 'r'); rect(x, y + 1, 5, 2, 'r'); rect(x + 1, y + 3, 3, 1, 'r'); px(x + 2, y + 4, 'r'); } }   // hearts
   rect(82, 56, 36, 56, 'r'); rect(82, 56, 4, 56, 'k'); rect(114, 56, 4, 56, 'k'); rect(94, 52, 12, 6, 'r');                                           // the big chair
-  youth({ shirt: 'k', trim: 'g',
+  youth({ shirt: 'g', trim: 'w',
     hair: (ox) => { rect(ox - 8, 60, 16, 5, 'k'); rect(ox - 9, 63, 2, 4, 'k'); rect(ox + 7, 63, 2, 4, 'k'); rect(ox - 10, 58, 20, 2, 'e'); rect(ox - 12, 60, 3, 10, 'e'); rect(ox + 9, 60, 3, 10, 'e'); rect(ox + 9, 70, 1, 6, 'e'); rect(ox + 5, 76, 5, 2, 'e'); },
-    badge: (ox) => { rect(ox - 5, 94, 3, 6, 'g'); rect(ox - 2, 96, 3, 2, 'g'); rect(ox + 1, 94, 3, 6, 'g'); } });
+    badge: (ox) => { rect(ox - 5, 94, 3, 6, 'w'); rect(ox - 2, 96, 3, 2, 'w'); rect(ox + 1, 94, 3, 6, 'w'); } });
   if (room.idle > 150) { box(92, 64, 16, 24, (T >> 2) & 1 ? '#9fd3f2' : '#c7e6fb', 'k'); rect(96, 70, 8, 6, 'r'); rect(95, 80, 10, 1, 'w'); rect(88, 82, 5, 5, 'f'); rect(107, 82, 5, 5, 'f'); }   // the player is slow: out comes the phone
   tableAndPlayers();
 }
