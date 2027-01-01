@@ -35,9 +35,9 @@ byId.boris = { id: 'boris', name: 'בוריס', ver: '', elo: null };
 // until: when a win counts - 'mate', 'promote' (a safe promotion) or 'resign' (Boris gives up).
 const DRILLS = [
   { id: 'kqk', random: 'q', title: 'מט במלכה', fen: '8/8/6K1/8/3k4/8/8/1Q6 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
-    claim: 'מלכה? היא רק תרוץ סביבי עד שתיתן לי פט. מאה פעם ראיתי את זה.' },
+    claim: 'מלכה? היא רק תרוץ סביבי עד שתיתן לי פט. ההיסטוריה תמיד חוזרת על עצמה.' },
   { id: 'krk', random: 'r', title: 'מט בצריח', fen: '3k4/8/3K4/8/8/3R4/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
-    claim: 'מלך בודד נגד מלך וצריח זה תיקו, אם יודעים לאן לברוח. ואני יודע.' },
+    claim: 'מלך בודד נגד מלך וצריח זה תיקו, אם יודעים לאן לברוח. ואני יודע. ספסקי לימד אותי איך עושים את זה.' },
   { id: 'kbbk', random: 'bb', title: 'מט בשני רצים', fen: '4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1', me: 'w', goal: 'win', until: 'mate',
     claim: 'שני רצים? עד שתצליח לתאם ביניהם יעברו חמישים מסעים ונלך הביתה.' },
   { id: 'kpk-win', title: 'מלך ורגלי: המלך לפני הרגלי', fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', me: 'w', goal: 'win', until: 'promote',
@@ -424,7 +424,7 @@ async function startBoris(spec) {
   saveStore();
   closeSheets();
   enterGame();
-  const line = spec.claim || (goal === 'win' ? 'אתה חושב שזה מנצח? תוכיח.' : goal === 'draw' ? 'אני לוחץ כאן עד שתישבר. נראה אם תחזיק.' : 'עמדה מעניינת. בוא נשחק אותה.');
+  const line = spec.claim || (goal === 'win' ? 'אתה חושב שאתה יכול לנצח? תוכיח.' : goal === 'draw' ? 'אני לוחץ כאן עד שתישבר. נראה אם תחזיק.' : 'עמדה מעניינת. בוא נשחק אותה.');
   openSheet(`<h2>${esc(spec.title)}</h2>
     <p class="sub">בוריס: "${esc(line)}"</p>
     <p class="sub" style="margin:0"><b>${goal ? GOAL_LABEL[goal] : 'משחק חופשי'}</b> · אתה ב${spec.me === 'w' ? 'לבן' : 'שחור'}${goal === 'win' && until === 'mate' ? ' · עד המט' : ''}</p>
@@ -534,7 +534,7 @@ function checkEnd() {
   if (game.over) return;
   if (chess.isCheckmate()) return endGame(chess.turn() === 'w' ? '0-1' : '1-0', 'מט');
   if (chess.isStalemate()) return endGame('1/2-1/2', 'פט');
-  if (chess.isInsufficientMaterial()) return endGame('1/2-1/2', 'אין מספיק חומר למט');
+  if (chess.isInsufficientMaterial()) return endGame('1/2-1/2', 'אין מספיק כלים על מנת לתת מט');
   if (chess.isThreefoldRepetition()) return endGame('1/2-1/2', 'חזרה משולשת על העמדה');
   if (chess.isDraw()) return endGame('1/2-1/2', 'כלל 50 המהלכים');
 }
@@ -1077,7 +1077,7 @@ function showDrillResult() {
   let head, line;
   if (!dr.goal) {
     head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו';
-    line = any(['משחק יפה. נשחק עוד אחת?', 'עמדה מעניינת הבאת. יש לך עוד כאלה?']);
+    line = any(['משחק יפה. נשחק עוד אחד?', 'הבאת עמדה מעניינת. יש לך עוד כאלה?']);
   } else if (resigned) {
     head = 'נכנעת';
     line = any(['נכנעת? עוד לא הספקתי להתחמם.', 'כניעה היא לא הוכחה. חוזרים לעמדה?', 'כבר? חשבתי שנשב כאן עד הערב.']);
@@ -1085,10 +1085,10 @@ function showDrillResult() {
     head = 'הוכחת את זה';
     line = dr.goal === 'win'
       ? any(['טוב, טוב. הפעם היה לך מזל. יש לי עוד עמדה בשבילך.', 'הממ. כנראה הזזתי את המלך לא נכון במסע השלישי. שוב?', 'בסדר, זה מנצח. אבל רק כשמשחקים מדויק.'])
-      : any(['החזקת. אבל בפעם הבאה אני מוצא את הדרך.', 'תיקו?! בזמני היו נשברים כאן אחרי עשרה מסעים.', 'טוב, אז זה תיקו. אף פעם לא אמרתי אחרת.']);
+      : any(['מזל של מתחילים.', 'תיקו?! לא האמנתי שתחזיק יותר מעשרה מסעים.', 'טוב, אז זה תיקו. אף פעם לא אמרתי אחרת.']);
   } else if (dr.success) {
     head = 'הגעת לתוצאה, עם עזרה';
-    line = any(['זה נספר רק אם לא טועים בדרך. שוב?', 'ראיתי את המסע ההוא. גם אתה ראית. שוב, ונקי הפעם.']);
+    line = any(['אני חושב שאתה משתמש בשיטות של הנס ניימן.', 'זה נספר רק אם לא טועים בדרך. שוב?', 'ראיתי את המסע ההוא. גם אתה ראית. שוב, ונקי הפעם.']);
   } else if (dr.goal === 'win' && o.reason === 'פט') {
     head = 'פט';
     line = any(['פט! מאה פעם ראיתי את זה, ועכשיו מאה ואחת.', 'פט. המלך שלי מודה לך מקרב לב.']);
@@ -1364,7 +1364,7 @@ function openBoris() {
   const mine = store.positions.map((p, i) =>
     `<div class="row"><button class="pick" style="flex:1" type="button" data-pos="${i}"><span><b>${esc(p.name)}</b><br><small class="num">${esc(p.date)}</small></span><small>אתה ב${p.me === 'w' ? 'לבן' : 'שחור'}</small></button><button class="btn" style="flex:0 0 auto" type="button" data-del="${i}" aria-label="מחיקת העמדה">✕</button></div>`).join('');
   const veil = openSheet(`<h2>חדר הסיומים של בוריס</h2>
-    <p class="sub">בוריס תמיד בטוח שהוא צודק. בכל עמדה יש לו טענה, ועליך להוכיח על הלוח שהוא טועה. אם מסע שלך מקלקל את העמדה, הוא יגיד לך מיד.</p>
+    <p class="sub">בוריס תמיד בטוח שהוא צודק. עליך להוכיח על הלוח שהוא טועה. אם מסע שלך מקלקל את העמדה, הוא יגיד לך מיד.</p>
     <div class="picks">${drills}</div>
     <h3 style="font-size:17px">העמדות שלי</h3>
     <div class="picks">${mine || '<span class="sub" style="margin:0">עוד אין עמדות שמורות. אפשר לסדר עמדה כאן, או לשלוח אחת מלוח הניתוח.</span>'}</div>
