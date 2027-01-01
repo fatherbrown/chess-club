@@ -58,7 +58,7 @@ const PIECE = {
 // ---------------------------------------------------------------- the board on the table
 // The position comes from the real game: setPosition() for a jump, move() to slide one piece.
 const SQ = 16, BX = 36, BY = 118;                      // square size and board origin on the canvas
-let board = {}, sig = '', flip = false, moving = null, lifted = null;
+let board = {}, sig = '', flip = false, moving = null, lifted = null, plainPieces = false;
 const sqXY = (sq) => { const f = sq.charCodeAt(0) - 97, r = +sq[1] - 1; return [BX + (flip ? 7 - f : f) * SQ, BY + (flip ? r : 7 - r) * SQ]; };
 function readPlacement(placement) {
   const out = {};
@@ -120,7 +120,7 @@ addGuest(); addGuest();
 // What the three young members say. idle: now and then; the rest: when it happens in the game.
 const ROOM_LINES = {
   duck: {
-    open: 'קוואק. מי שמריח ראשון, מתחיל.', check: 'I fart in your general direction!', takes: 'פרררט. סליחה, זה היה הכלי שלך.', loses: 'זה לא אני, זה הסוס.',
+    open: 'קוואק. מי שמריח ראשון, מתחיל.', check: 'I fart in your general direction!', takes: 'פרררט. סליחה, זה היה הכלי שלך.', loses: ['זה לא אני, זה הסוס.', 'זה לא אני, זו המלכה.'], smother: 'מט חנק! אמרתי לך: שקט אבל קטלני.', smothered: 'חנקת אותי! אין פה אוויר בכלל.', luft: 'כולנו צריכים לופט.',
     win: 'שקט אבל קטלני.', lose: 'ניצחת. עכשיו תפתח חלון.', draw: 'תיקו. שנינו מריחים אותו דבר.',
     idle: ['אני לא חושב, אני מתאפק.', 'התרנגולות אומרות שאתה בצרות.', 'בניתי טירה מקוביות. אתה לא מוזמן.', 'מי שהריח, הוא שהפריח.'],
   },
@@ -133,6 +133,21 @@ const ROOM_LINES = {
     open: 'נשחק עד 21?', check: '将军! ג\'יאנג ג\'ון.', takes: 'חטיפה!', loses: 'עבירה! איפה השופט?',
     win: 'סל על הבאזר.', lose: 'מי שהפסיד מדליק את הגריל. אז אני.', draw: 'הארכה?',
     idle: ['אחרי המשחק, ברביקיו.', 'רגע, השיר הזה טוב.', 'קראת את החוברת החדשה?', 'הגנה! הגנה!'],
+  },
+  tiny: {
+    open: 'רוצה סוכריה? זה יעלה לך צריח.', check: 'שח! ולא אני התחלתי.', takes: 'לא ראית כלום.', loses: 'הוא לקח לי! תעצרו אותו!',
+    win: 'ניצחתי. עכשיו תן סוכריה.', lose: 'אח שלי הזיז את הכלים כשלא הסתכלת.', draw: 'חצי חצי. כמו שוקולד.',
+    idle: ['זה לא אני אכלתי. זה אח שלי.', 'ורוד זה הצבע הכי טוב.', 'מי לקח את הסוכריה? תבדוק בכיס של אח שלי.', 'אני רק שומרת עליהן. בפה.'],
+  },
+  streamer: {
+    open: 'מה קורה חברים! היום משחקים שחמט. תעשו לייק.', check: 'או מיי גאד! שח!', takes: 'וואו וואו וואו. זה נכנס לקליפ.', loses: "צ'אט, ראיתם את זה?!", wait: 'אני משחק איתך עכשיו באפליקציה.',
+    win: "ג'י ג'י. אל תשכחו להירשם לערוץ.", lose: 'את זה אני מוריד בעריכה.', draw: 'תיקו? תוכן זה תוכן.',
+    idle: ['אוי מיי גוד, זו הפתיחה הכי מפחידה אבר.', 'רגע, אני בלייב.', 'מישהו רוצה מנה חמה? ראיתי בסרטון.', 'אחרי זה כדורגל.', 'תעשו לייק אם גם אתם הייתם משחקים ככה.'],
+  },
+  artist: {
+    open: 'רגע, אני מסיימת לצייר אותך.', check: 'שח. וגם קומפוזיציה יפה.', takes: 'אני אפסל ממנו משהו.', loses: 'לא נורא, הוא ממילא לא התאים לצבעים.',
+    win: 'יצירת מופת.', lose: 'אמנות לא מודדים בנקודות.', draw: 'תיקו. סימטרי. אוהבת.',
+    idle: ['כמה שווה צריח? אל תענה, זה חשבון.', 'שלוש ועוד חמש? אני מציירת, לא מחשבת.', 'אל תזוז, האור עליך מושלם.', 'תפרתי כיסוי ללוח. רוצה לראות?'],
   },
 };
 const JOKES = ROOM_LINES[kind] ? ROOM_LINES[kind].idle : kind === 'study' ? [
@@ -153,7 +168,7 @@ const JOKES = ROOM_LINES[kind] ? ROOM_LINES[kind].idle : kind === 'study' ? [
   'בזמני, על פתיחה כזאת היו שולחים אותך רחוק מאוד.',
   'אל תדאג, אף אחד לא מקשיב. חוץ מהספסל.',
   'אני מתגעגע אל יוליוס רוזנברג.',
-  'מחר אני יוצא לדוג עם סמיילי.',
+  'מחר אני יוצא לדוג עם ג\'ורג\' סמיילי.',
 ];
 let bubbleUntil = 0;
 function say(text) { bubble.textContent = text; bubble.hidden = false; bubbleUntil = T + 70; }
@@ -274,6 +289,7 @@ function drawKid() {
 function drawBoard() {
   rect(BX - 2, BY - 2, SQ * 8 + 4, SQ * 8 + 4, 'k');
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) rect(BX + f * SQ, BY + r * SQ, SQ, SQ, (f + r) % 2 ? '#a9743a' : '#d6cfb8');
+  if (plainPieces) return;                     // the regular pieces are shown over the board instead
   for (const sq in board) { if (sq === lifted) continue; const [x, y] = sqXY(sq); drawPiece(board[sq], x, y); }
   if (moving) {
     const k = moving.t / 8;
@@ -551,7 +567,7 @@ function drawFinale() {
   } else if (kind === 'park' && oldMan.gone) { rect(92, 104, 16, 5, '#4a4f58'); rect(89, 108, 22, 2, 'k'); }   // all that is left is the cap, on the edge of the table
   for (const p of sparks) { if (p.c === 'coin') { disc(p.x, p.y, 2, 'y'); px(p.x, p.y, 'o'); } else rect(p.x, p.y, 2, 2, p.c); }
   if (t > 18) {
-    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ROOM_DRAW[kind] ? [{ duck: 'PHEW', reader: 'THE END', shooter: 'SWISH' }[kind], '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
+    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ROOM_DRAW[kind] ? [{ duck: 'PHEW', reader: 'THE END', shooter: 'SWISH', tiny: 'YUM', streamer: 'GG', artist: 'ART WINS' }[kind], '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
     g.globalAlpha = 0.74; rect(0, 150, W, 66, 'k'); g.globalAlpha = 1;
     text(title, title.length > 9 ? 162 : 157, title.length > 9 ? 2 : 3, colour);
     if (t > 40 && (t > 70 || (t >> 2) & 1)) text('GAME OVER', 186, 2, 'w');
@@ -560,7 +576,7 @@ function drawFinale() {
 }
 
 // ---------------------------------------------------------------- the three young members: a world of cubes, a reader's room, a ball player's room
-const room = { idle: 0, puff: 0, hens: [{ x: 8, y: 268, d: 1 }, { x: 150, y: 300, d: -1 }, { x: 182, y: 150, d: 1 }], duck: 40, turtle: -16 };
+const room = { idle: 0, puff: 0, hens: [{ x: 8, y: 268, d: 1 }, { x: 150, y: 300, d: -1 }, { x: 182, y: 150, d: 1 }], duck: 40, turtle: -16, art: 0 };
 // One of the kind's lines for what just happened (see ROOM_LINES); false if it has nothing to say.
 function line(event) {
   const set = ROOM_LINES[kind] && ROOM_LINES[kind][event];
@@ -576,7 +592,8 @@ function stepRoom() {
   if (kid.scratch > 0) kid.scratch--; else if (Math.random() < 0.004) kid.scratch = 24;
   room.idle = oldMan.thinking || moving || finale ? 0 : room.idle + 1;     // how long the player has been thinking
   if (room.puff > 0) room.puff--;
-  if (kind === 'reader' && room.idle === 170) line('wait');
+  if (room.idle === 170) line('wait');
+  if (GINGER) stepGinger();
   if (kind === 'duck') {
     for (const h of room.hens) { if (Math.random() < 0.02) h.d = -h.d; if ((T & 1) && Math.random() < 0.7) h.x += h.d * 0.8; }
     const lanes = [[2, 18], [126, 186], [174, 188]];
@@ -681,9 +698,6 @@ function drawReaderRoom() {
     rect(79, 80, 4, 4, 'f'); rect(118, 80, 4, 4, 'f');
   } else { box(120, 104, 14, 5, 'r'); rect(121, 105, 2, 3, 'w'); }                                                   // otherwise it waits on the table edge
   tableAndPlayers();
-  // the cat asleep at the corner of the table, breathing
-  const br = (T >> 4) & 1;
-  rect(146, 106 - br, 20, 8 + br, 'o'); rect(162, 101, 9, 9, 'o'); rect(162, 99, 2, 2, 'o'); rect(169, 99, 2, 2, 'o'); rect(142, 111, 5, 2, 'o'); rect(164, 105, 2, 1, 'k'); rect(168, 105, 2, 1, 'k'); rect(150, 107, 3, 2, 'b'); rect(157, 107, 3, 2, 'b');
   // the floor: books, clothes, prints
   const bk = (x, y, c, open) => { if (open) { box(x, y, 11, 8, 'w'); box(x + 10, y, 11, 8, 'w'); rect(x + 2, y + 3, 6, 1, 'e'); rect(x + 12, y + 3, 6, 1, 'e'); } else { box(x, y, 14, 5, c); rect(x + 1, y + 1, 2, 3, 'w'); } };
   bk(3, 130, 'r'); bk(5, 125, 'n'); bk(2, 135, 'g'); bk(4, 170, '', true); bk(8, 205, 'y'); bk(176, 190, 'n'); bk(180, 185, 'o'); bk(174, 220, '', true);
@@ -719,7 +733,7 @@ function drawShooterRoom() {
   tableAndPlayers();
   // a ball that will not stay still
   const ball = (x, y) => { disc(x, y, 7, 'o'); rect(x, y - 7, 1, 15, 'k'); rect(x - 7, y, 15, 1, 'k'); px(x - 4, y - 4, '#f4a55a'); };
-  ball(15, 180 - Math.round(Math.abs(Math.sin(T / 5)) * 34)); rect(9, 189, 12, 1, '#6a4f35');
+  ball(15, 180 - (T % 600 < 30 ? Math.round(Math.abs(Math.sin((T % 600) / 30 * Math.PI * 2)) * 8) : 0)); rect(9, 189, 12, 1, '#6a4f35');   // it rests; a small bounce now and then
   ball(186, 300);
   // sneakers, comics, a hoodie, the Chinese exercise book, cans
   rect(4, 300, 14, 5, 'w'); rect(4, 305, 16, 2, 'r'); rect(12, 297, 6, 3, 'w'); rect(24, 306, 14, 5, 'w'); rect(24, 311, 16, 2, 'r'); rect(32, 303, 6, 3, 'w');
@@ -789,11 +803,145 @@ function shooterExtras() {
   for (let i = 0; i < 18; i++) px(176 - i, 288 + Math.round(Math.sin(i / 2) * 2), 'k');                                                                            // speaker cable
   rect(70, 262, 6, 7, 'w'); rect(78, 264, 6, 7, 'w'); rect(70, 262, 6, 1, 'n'); rect(78, 264, 6, 1, 'n');                                                             // socks
 }
-const ROOM_EXTRAS = { duck: duckExtras, reader: readerExtras, shooter: shooterExtras };
-const ROOM_DRAW = { duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom };
+// ---------------------------------------------------------------- three more young members: a candy room, a streamer's den, a studio
+function drawCandyRoom() {
+  rect(0, 0, W, 104, '#f7c6d9'); for (let x = 0; x < W; x += 16) rect(x, 0, 8, 96, '#f4b3cc');
+  rect(0, 96, W, 8, 'w'); rect(0, 96, W, 1, '#e79bb8');
+  for (let y = 104; y < H; y += 12) for (let x = 0; x < W; x += 12) rect(x, y, 12, 12, ((x + y) / 12) & 1 ? '#efe0f6' : '#e3cdee');
+  for (let x = 3; x < W; x += 14) { const c = ['r', 'y', 's', 'g', 'p'][(x / 14 | 0) % 5]; rect(x, 2, 9, 2, c); rect(x + 1, 4, 7, 2, c); rect(x + 3, 6, 3, 2, c); }   // bunting
+  rect(4, 44, 66, 2, 'w'); rect(4, 46, 66, 1, '#e79bb8');                                                                                  // a shelf of sweet jars
+  [['r', 6], ['y', 22], ['g', 38], ['p', 54]].forEach(([c, x], j) => { box(x, 24, 13, 20, '#eaf6ff', 'w'); rect(x + 2, 21, 9, 3, c); for (let i = 0; i < 9; i++) rect(x + 2 + (i % 3) * 3, 30 + ((i / 3) | 0) * 4 + ((i + j) & 1), 2, 2, i % 2 ? c : 'w'); });
+  rect(4, 84, 66, 2, 'w'); box(8, 68, 16, 16, '#ffd1e3', 'w'); rect(12, 72, 8, 8, 'r'); rect(14, 66, 4, 3, 'r'); box(30, 72, 12, 12, 'y', 'w'); rect(48, 74, 18, 10, '#8a5a2b'); rect(48, 74, 18, 3, '#5a3a1a'); rect(51, 79, 3, 3, 'w');   // a present, a cake
+  box(128, 8, 30, 34, 'w', '#e79bb8'); rect(140, 14, 6, 6, 'k'); rect(142, 20, 2, 10, 'k'); rect(137, 23, 12, 1, 'k'); rect(140, 30, 1, 6, 'k'); rect(145, 30, 1, 6, 'k'); rect(149, 21, 4, 4, 'r');   // a crayon drawing: HIM, with the sweet
+  rect(131, 12, 6, 1, 'r'); rect(135, 11, 1, 3, 'r'); rect(136, 12, 2, 1, 'r'); rect(132, 37, 22, 1, 'r'); rect(134, 39, 18, 1, 'r');
+  rect(176, 60, 12, 36, 'r'); rect(172, 92, 20, 4, '#8e2a20'); disc(182, 44, 17, '#eaf6ff'); disc(182, 44, 15, '#f4fbff');                    // gumball machine
+  for (let i = 0; i < 16; i++) disc(172 + (i * 7) % 21, 36 + (i * 5) % 18, 2, ['r', 'y', 'g', 'p', 's', 'o'][i % 6]); rect(179, 72, 6, 5, 'k'); rect(180, 82, 4, 3, 'y');
+  youth({ shirt: '#f06fa8', trim: 'w',
+    hair: (ox) => { rect(ox - 9, 60, 18, 6, '#c9a24b'); rect(ox - 10, 63, 3, 6, '#c9a24b'); rect(ox + 7, 63, 3, 6, '#c9a24b'); rect(ox - 15, 64, 5, 9, '#c9a24b'); rect(ox + 10, 64, 5, 9, '#c9a24b'); rect(ox - 11, 64, 2, 2, 'r'); rect(ox + 9, 64, 2, 2, 'r'); },
+    badge: (ox) => { rect(ox - 4, 93, 3, 3, 'w'); rect(ox + 1, 93, 3, 3, 'w'); rect(ox - 4, 95, 8, 3, 'w'); rect(ox - 2, 98, 4, 2, 'w'); rect(ox - 1, 100, 2, 1, 'w'); } });
+  const lick = (T >> 3) & 1;                                                                                                               // always a sweet on the go
+  rect(108, 78 - lick, 1, 12, 'w'); disc(108, 75 - lick, 4, ['r', 'g', 'y', 'p'][(T >> 7) % 4]); px(107, 74 - lick, 'w'); px(109, 76 - lick, 'w'); rect(105, 88, 5, 4, 'f');
+  tableAndPlayers();
+}
+function candyExtras() {
+  const wrap = (x, y, c) => { rect(x + 2, y, 5, 4, c); rect(x, y, 2, 1, c); rect(x, y + 3, 2, 1, c); rect(x + 7, y, 2, 1, c); rect(x + 7, y + 3, 2, 1, c); px(x + 4, y + 1, 'w'); };
+  [[4, 116, 'r'], [16, 128, 'y'], [6, 150, 'g'], [20, 170, 'p'], [3, 192, 's'], [14, 214, 'o'], [178, 114, 'p'], [188, 136, 'r'], [176, 160, 'y'], [190, 186, 'g'], [180, 210, 's'], [186, 240, 'r'],
+    [8, 262, 'y'], [30, 274, 'r'], [58, 262, 'g'], [70, 300, 'p'], [130, 266, 's'], [150, 300, 'r'], [170, 276, 'y'], [190, 262, 'g'], [46, 310, 's'], [126, 312, 'o']].forEach((w) => wrap(...w));
+  disc(14, 240, 8, '#b98b5e'); disc(9, 232, 3, '#b98b5e'); disc(19, 232, 3, '#b98b5e'); px(11, 239, 'k'); px(16, 239, 'k'); rect(12, 242, 4, 2, '#e9d7b8'); rect(8, 247, 12, 8, '#b98b5e'); rect(11, 249, 6, 4, 'r');   // teddy, holding the evidence
+  box(24, 284, 26, 14, 'w', '#e79bb8'); rect(28, 280, 3, 5, 'r'); rect(33, 281, 3, 4, 'y'); rect(38, 280, 3, 5, 'g'); rect(43, 281, 3, 4, 's'); rect(22, 296, 30, 3, '#f06fa8');   // a pillow that hides a stash
+  for (const [x, c] of [[134, 'r'], [138, 'y'], [142, 'g'], [146, 's'], [150, 'p']]) { rect(x, 284, 3, 10, c); px(x + 1, 283, 'k'); }                 // crayons
+  box(160, 284, 20, 14, 'w'); rect(163, 288, 6, 6, 'y'); rect(171, 287, 6, 1, 'r'); rect(171, 290, 4, 1, 'g');
+  disc(188, 300, 6, 'k'); disc(188, 300, 4, '#eaf6ff'); rect(192, 304, 6, 2, 'k');                                                                  // magnifying glass
+  rect(178, 226, 3, 8, 'w'); disc(179, 222, 5, 'p'); px(178, 221, 'w'); rect(8, 176, 3, 8, 'w'); disc(9, 172, 5, 'y'); px(8, 171, 'w');                 // lollipops
+  box(60, 280, 14, 12, 'p', 'w'); rect(62, 276, 10, 4, 'w'); rect(66, 274, 2, 2, 'r');                                                             // cupcake
+  for (let i = 0; i < 7; i++) rect(84 + i * 6, 304 + (i & 1) * 2, 3, 2, ['r', 'y', 'g', 'p', 's', 'o', 'w'][i]);                                      // a trail of sweets
+}
+function drawStreamRoom() {
+  rect(0, 0, W, 104, '#1b1630'); for (let x = 10; x < W; x += 20) rect(x, 0, 1, 96, '#231d3d');
+  for (let i = 0; i < 25; i++) rect(i * 8, 0, 8, 3, ['r', 'p', 's', 'g', 'y'][((T >> 3) + i) % 5]);                                                  // a strip of lights
+  rect(0, 96, W, 8, 'k');
+  rect(0, 104, W, H - 104, '#2a2440'); for (let y = 104; y < H; y += 16) rect(0, y, W, 1, '#342c50');
+  disc(30, 40, 16, 'w'); disc(30, 40, 12, '#1b1630'); rect(29, 56, 2, 40, 'e'); rect(22, 94, 16, 2, 'e'); box(26, 32, 8, 15, '#243b6b', 'k'); px(32, 34, (T >> 3) & 1 ? 'r' : 'k');   // ring light and phone
+  box(52, 10, 22, 30, 'G', 'w'); rect(60, 15, 4, 4, 'k'); rect(59, 19, 6, 9, 'w'); rect(56, 28, 3, 7, 'k'); rect(63, 26, 7, 3, 'k'); disc(70, 31, 3, 'w'); px(70, 31, 'k');           // the football poster
+  rect(50, 60, 26, 2, 'e'); rect(53, 48, 6, 12, 'y'); rect(51, 46, 10, 3, 'y'); disc(68, 54, 5, 'w'); px(68, 54, 'k'); px(65, 52, 'k'); px(71, 56, 'k');                           // a cup, a ball
+  box(128, 12, 68, 46, '#0c1222', 'e'); rect(158, 58, 8, 6, 'e'); rect(148, 64, 28, 2, 'e');                                                       // the monitor: the stream of this very game
+  for (let r = 0; r < 5; r++) for (let f = 0; f < 5; f++) rect(132 + f * 6, 16 + r * 6, 6, 6, (f + r) % 2 ? '#a9743a' : '#d6cfb8');
+  rect(166, 16, 14, 5, (T >> 3) & 1 ? 'r' : '#6a1a14'); rect(168, 18, 2, 1, 'w'); rect(172, 18, 2, 1, 'w'); rect(176, 18, 2, 1, 'w');
+  for (let i = 0; i < 6; i++) { const y = 26 + ((i * 6 - (T >> 2)) % 30 + 30) % 30; rect(166, y, 3, 2, ['s', 'g', 'y', 'p', 'r', 'o'][i]); rect(170, y, 8 + (i * 5) % 14, 2, 'E'); }
+  for (let i = 0; i < 3; i++) { const t = (T + i * 37) % 110; if (t < 40) { const x = 138 + i * 10, y = 52 - t; rect(x, y, 2, 2, 'r'); rect(x + 3, y, 2, 2, 'r'); rect(x, y + 1, 5, 2, 'r'); rect(x + 1, y + 3, 3, 1, 'r'); px(x + 2, y + 4, 'r'); } }   // hearts
+  rect(82, 56, 36, 56, 'r'); rect(82, 56, 4, 56, 'k'); rect(114, 56, 4, 56, 'k'); rect(94, 52, 12, 6, 'r');                                           // the big chair
+  youth({ shirt: 'k', trim: 'g',
+    hair: (ox) => { rect(ox - 8, 60, 16, 5, 'k'); rect(ox - 9, 63, 2, 4, 'k'); rect(ox + 7, 63, 2, 4, 'k'); rect(ox - 10, 58, 20, 2, 'e'); rect(ox - 12, 60, 3, 10, 'e'); rect(ox + 9, 60, 3, 10, 'e'); rect(ox + 9, 70, 1, 6, 'e'); rect(ox + 5, 76, 5, 2, 'e'); },
+    badge: (ox) => { rect(ox - 5, 94, 3, 6, 'g'); rect(ox - 2, 96, 3, 2, 'g'); rect(ox + 1, 94, 3, 6, 'g'); } });
+  if (room.idle > 150) { box(92, 64, 16, 24, (T >> 2) & 1 ? '#9fd3f2' : '#c7e6fb', 'k'); rect(96, 70, 8, 6, 'r'); rect(95, 80, 10, 1, 'w'); rect(88, 82, 5, 5, 'f'); rect(107, 82, 5, 5, 'f'); }   // the player is slow: out comes the phone
+  tableAndPlayers();
+}
+function streamExtras() {
+  const cup = (x, y) => { rect(x, y, 10, 3, 'w'); rect(x + 1, y + 3, 8, 8, 'r'); rect(x + 1, y + 5, 8, 2, 'y'); const s = (T >> 3) % 4; px(x + 3, y - 2 - s, 'E'); px(x + 6, y - 4 - s, 'E'); };
+  cup(6, 118); cup(16, 236); cup(182, 116); cup(150, 300); rect(4, 132, 12, 2, 'B'); rect(5, 135, 12, 2, 'B');
+  disc(14, 160, 8, 'w'); px(14, 160, 'k'); rect(12, 158, 5, 5, 'k'); px(9, 155, 'k'); px(19, 156, 'k'); px(10, 165, 'k'); px(19, 165, 'k');               // football
+  box(2, 184, 24, 10, 'e'); for (let i = 0; i < 10; i++) rect(4 + (i % 5) * 4, 186 + ((i / 5) | 0) * 4, 3, 3, ((T >> 3) + i) % 7 === 0 ? 'g' : 'k');            // keyboard, glowing
+  rect(6, 208, 5, 11, 'g'); rect(6, 208, 5, 1, 'E'); rect(14, 210, 5, 11, 's'); rect(14, 210, 5, 1, 'E'); rect(20, 216, 9, 5, 'E');                     // cans
+  box(176, 140, 20, 26, 'k', 'e'); rect(179, 143, 14, 14, '#243b6b'); disc(186, 162, 2, 'e'); for (let i = 0; i < 16; i++) px(186 + Math.round(Math.sin(i / 2) * 3), 166 + i, 'k');   // tablet on charge
+  rect(178, 196, 18, 12, 'G'); rect(175, 198, 4, 6, 'G'); rect(195, 198, 4, 6, 'G'); rect(184, 198, 2, 8, 'w'); rect(188, 198, 4, 2, 'w'); rect(188, 201, 4, 2, 'w'); rect(190, 203, 2, 3, 'w'); rect(188, 205, 4, 1, 'w');   // football shirt
+  box(178, 226, 18, 11, 'e'); px(182, 231, 'k'); rect(189, 229, 2, 2, 'r'); rect(192, 232, 2, 2, 's');
+  rect(4, 262, 16, 24, 'e'); rect(6, 264, 12, 14, 'k'); for (let i = 0; i < 5; i++) rect(7, 276 - i * 3, 2 + ((T >> 2) + i * 3) % 9, 2, i > 2 ? 'r' : 'g');   // a little mixer
+  box(26, 296, 22, 14, 'B'); rect(28, 298, 18, 10, '#d9b38c'); disc(37, 303, 4, 'y');
+  rect(56, 264, 14, 5, 'w'); rect(56, 269, 16, 2, 'g'); rect(64, 261, 6, 3, 'w'); rect(130, 262, 14, 5, 'w'); rect(130, 267, 16, 2, 'g');               // football boots
+  for (const [x, y] of [[60, 304], [76, 288], [128, 284], [168, 268], [192, 290], [140, 312]]) { rect(x, y, 4, 4, 'w'); px(x + 1, y + 1, 'E'); }
+  rect(170, 296, 24, 16, 'k'); rect(172, 298, 20, 12, '#243b6b'); rect(176, 302, 5, 5, 'r'); rect(184, 303, 6, 1, 'w'); rect(184, 306, 4, 1, 'w');        // a second screen on the floor
+}
+function drawStudio() {
+  rect(0, 0, W, 104, '#f3ead6'); rect(0, 96, W, 8, '#c9b28a');
+  rect(0, 104, W, H - 104, '#d8b98a'); for (let y = 104; y < H; y += 12) { rect(0, y, W, 1, '#c4a373'); for (let x = (y * 7) % 41; x < W; x += 41) rect(x, y, 1, 12, '#c4a373'); }
+  for (let i = 0; i < 26; i++) { const c = ['r', 's', 'y', 'g', 'p', 'o', 'w'][i % 7]; rect((i * 47) % 196, 108 + (i * 61) % 206, 3 + i % 3, 2 + i % 2, c); }     // splashes of paint
+  if (room.art === 2) {                                                                                                                       // a ceiling with two hands that nearly touch
+    rect(0, 0, W, 26, '#9fb7c9'); rect(0, 26, W, 2, '#c9a24b'); rect(20, 4, 40, 6, '#e8eef2'); rect(140, 14, 36, 6, '#e8eef2');
+    rect(30, 12, 58, 6, 'f'); rect(88, 12, 8, 2, 'f'); rect(88, 15, 5, 2, 'f'); rect(24, 8, 12, 14, '#b05cc9');
+    rect(108, 13, 62, 6, 'f'); rect(100, 13, 8, 2, 'f'); rect(103, 16, 5, 2, 'f'); rect(164, 6, 16, 18, '#e8eef2'); rect(170, 4, 8, 6, 'f');
+  }
+  if (room.art === 0) {                                                                                                                       // a famous smile, in a gold frame
+    box(132, 30, 40, 54, '#5b6b4a', 'y'); rect(134, 32, 36, 2, '#c9a24b'); rect(136, 36, 32, 18, '#8fa58a'); rect(136, 50, 14, 6, '#6f8a6a');
+    rect(144, 40, 16, 22, '#2a1a10'); rect(147, 42, 10, 12, 'f'); px(150, 46, 'k'); px(154, 46, 'k'); rect(150, 50, 4, 1, '#8e2a20'); px(154, 49, '#8e2a20');
+    rect(140, 60, 24, 22, '#2a2418'); rect(146, 72, 12, 4, 'f');
+  } else if (room.art === 1) {                                                                                                                // a marble hero on a plinth
+    rect(138, 82, 30, 14, '#b8b0a0'); rect(141, 78, 24, 4, '#d8d0c0');
+    rect(147, 56, 5, 22, '#efeadd'); rect(155, 56, 5, 22, '#efeadd'); rect(146, 38, 15, 20, '#efeadd'); rect(143, 38, 3, 14, '#efeadd'); rect(161, 34, 3, 10, '#efeadd'); rect(159, 32, 4, 3, '#efeadd');
+    rect(149, 28, 9, 9, '#efeadd'); rect(148, 26, 11, 4, '#d8d0c0'); px(151, 32, '#b8b0a0'); px(155, 32, '#b8b0a0'); rect(148, 56, 12, 3, '#d8d0c0');
+  } else { box(140, 34, 26, 48, '#efe6d2', 'w'); rect(146, 30, 14, 5, '#8a5a2b'); rect(152, 82, 2, 14, '#5a3a1a'); rect(146, 94, 14, 2, '#5a3a1a'); rect(142, 44, 22, 2, 'r'); rect(144, 60, 18, 1, 'k'); for (let i = 0; i < 5; i++) px(148 + i * 2, 50 + (i & 1), 'k'); }   // a dress form
+  rect(8, 96, 2, -70, 'b'); rect(40, 96, 2, -70, 'b'); rect(24, 96, 2, -30, 'b'); box(6, 30, 38, 44, 'w', '#8a5a2b');                                   // the easel: a turtle, for her uncle
+  rect(14, 52, 20, 10, 'G'); rect(18, 46, 12, 6, 'g'); rect(34, 54, 6, 5, 'g'); px(38, 55, 'k'); rect(16, 62, 4, 4, 'g'); rect(28, 62, 4, 4, 'g'); rect(8, 32, 34, 8, 's'); disc(36, 36, 3, 'y');
+  rect(52, 40, 22, 2, 'b'); for (let i = 0; i < 6; i++) { rect(53 + i * 3 + (i > 2 ? 2 : 0), 30, 3, 10, ['r', 'y', 's', 'g', 'p', 'w'][i]); }          // paints
+  rect(52, 74, 22, 2, 'b'); rect(55, 62, 8, 12, 's'); for (let i = 0; i < 4; i++) rect(56 + i * 2, 54 - (i & 1) * 3, 1, 9, 'B'); disc(68, 68, 5, '#b8b0a0'); rect(66, 60, 4, 4, '#b8b0a0');   // brushes in a jar, a clay head
+  box(176, 30, 20, 20, 'w', 'k'); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; disc(186 + Math.cos(a) * 5, 40 + Math.sin(a) * 5, 2, ['r', 'o', 'y', 'g', 's', 'p'][i]); }   // colour wheel
+  youth({ shirt: 'w', trim: 'G',
+    hair: (ox) => { rect(ox - 10, 60, 20, 7, '#a9713d'); rect(ox - 12, 64, 5, 36, '#a9713d'); rect(ox + 7, 64, 5, 36, '#a9713d'); rect(ox - 6, 66, 9, 1, '#a9713d'); rect(ox - 9, 56, 18, 5, 'r'); rect(ox + 6, 54, 5, 3, 'r'); },
+    badge: (ox) => { rect(ox - 10, 90, 20, 24, 'G'); rect(ox - 6, 94, 3, 3, 'r'); rect(ox + 2, 100, 3, 3, 'y'); rect(ox - 2, 106, 3, 3, 's'); } });
+  rect(120, 80 + ((T >> 4) & 1), 2, 14, 'B'); rect(120, 76 + ((T >> 4) & 1), 2, 4, 'r');                                                           // a brush in hand
+  tableAndPlayers();
+}
+function studioExtras() {
+  disc(14, 126, 10, '#d9b38c'); disc(10, 122, 2, 'r'); disc(16, 120, 2, 'y'); disc(20, 125, 2, 's'); disc(18, 131, 2, 'g'); disc(11, 130, 3, '#d8b98a');   // palette
+  for (const [x, y, c] of [[4, 146, 'r'], [12, 152, 's'], [20, 146, 'y'], [178, 118, 'g'], [188, 124, 'p'], [8, 300, 'o'], [66, 310, 's']]) { rect(x, y, 4, 9, 'E'); rect(x, y + 3, 4, 6, c); rect(x + 1, y - 2, 2, 2, 'k'); }   // tubes
+  box(2, 170, 24, 16, 'w', 'e'); rect(6, 166, 14, 5, 'e'); rect(20, 174, 2, 8, 'e'); rect(21, 181 + ((T >> 1) & 1), 1, 3, 'E'); rect(4, 186, 22, 4, 'p'); rect(4, 190, 18, 3, 'p');   // sewing machine at work
+  for (const [x, y, c] of [[8, 206, 'r'], [18, 212, 's'], [6, 222, 'y']]) { rect(x, y, 7, 8, c); rect(x - 1, y, 9, 1, 'w'); rect(x - 1, y + 7, 9, 1, 'w'); }   // spools
+  rect(4, 238, 22, 6, 'g'); disc(4, 241, 3, 'G'); rect(6, 248, 20, 6, 'o'); disc(6, 251, 3, '#b5611c');                                             // rolls of cloth
+  rect(178, 146, 3, 40, 'B'); rect(190, 146, 3, 40, 'B'); rect(184, 170, 3, 24, 'B'); rect(176, 150, 20, 2, 'B'); disc(186, 140, 8, '#b8b0a0'); rect(182, 146, 8, 6, '#b8b0a0'); px(183, 138, 'k'); px(188, 138, 'k'); rect(184, 143, 4, 1, '#8a8276');   // a bust on a stand
+  rect(180, 206, 2, 12, 'e'); rect(186, 206, 2, 12, 'e'); disc(180, 220, 3, 'r'); disc(187, 220, 3, 'r'); px(180, 220, '#d8b98a'); px(187, 220, '#d8b98a');   // scissors
+  box(176, 234, 20, 16, 'w'); rect(179, 238, 3, 1, 'k'); rect(180, 237, 1, 3, 'k'); rect(184, 238, 3, 1, 'k'); rect(189, 237, 4, 1, 'k'); rect(189, 240, 4, 1, 'k'); rect(178, 243, 16, 2, 'r'); rect(184, 240, 4, 8, 'r');   // arithmetic homework, crossed out
+  box(150, 270, 22, 26, 'e'); rect(148, 268, 26, 4, 'E'); box(154, 262, 12, 9, 'w'); rect(157, 265, 6, 1, 'k'); rect(160, 263, 1, 5, 'k');               // ...and a maths book in the bin
+  box(6, 264, 30, 22, 'w', '#8a5a2b'); rect(9, 267, 24, 8, 's'); rect(9, 275, 24, 8, 'g'); disc(28, 270, 2, 'y'); box(40, 272, 18, 24, 'w', '#8a5a2b'); disc(49, 282, 5, 'o'); rect(47, 288, 4, 5, 'G');
+  rect(62, 270, 3, 18, 'B'); rect(61, 266, 5, 5, 'k'); rect(68, 274, 3, 16, 'B'); rect(67, 270, 5, 5, 's');
+  rect(128, 300, 14, 10, 's'); rect(128, 300, 14, 2, 'w'); for (let i = 0; i < 3; i++) rect(130 + i * 4, 292, 1, 9, 'B');                                // water jar
+  for (let i = 0; i < 10; i++) px(180 + (i * 3) % 16, 300 + (i * 5) % 14, 'r'); rect(178, 296, 18, 2, 'r'); disc(186, 306, 5, 'r'); px(186, 306, 'w');      // a ball of wool
+}
+// The ginger cat walks through the first three rooms. In the world of cubes it cannot resist the hens.
+const ginger = { x: -30, d: 1, sit: 0, away: 200 };
+function stepGinger() {
+  const g = ginger;
+  if (g.away > 0) { g.away--; if (g.away === 0) { g.d = Math.random() < 0.5 ? 1 : -1; g.x = g.d > 0 ? -20 : W + 6; } return; }
+  if (g.sit > 0) { g.sit--; return; }
+  let speed = 0.6;
+  if (kind === 'duck') { const h = room.hens[1]; if (Math.abs(h.x - g.x) < 46) { speed = 1.5; g.d = h.x > g.x ? 1 : -1; h.d = g.d; h.x += g.d * 1.6; } }
+  g.x += g.d * speed;
+  if (speed < 1 && Math.random() < 0.004 && g.x > 10 && g.x < 170) g.sit = 90 + Math.floor(Math.random() * 120);
+  if (g.x < -24 || g.x > W + 10) g.away = 240 + Math.floor(Math.random() * 500);
+}
+function drawGinger() {
+  const g = ginger; if (g.away > 0) return;
+  const x = Math.round(g.x), y = 302, f = g.d < 0, step = g.sit ? 0 : (T >> 2) & 1, hx = f ? x - 5 : x + 11;
+  if (g.sit) { rect(x + 2, y - 3, 9, 11, 'o'); rect(hx + (f ? 5 : -4), y - 9, 7, 7, 'o'); rect(hx + (f ? 5 : -4), y - 11, 2, 2, 'o'); rect(hx + (f ? 10 : 1), y - 11, 2, 2, 'o'); px(hx + (f ? 6 : -2), y - 6, 'k'); px(hx + (f ? 9 : 1), y - 6, 'k'); rect(f ? x + 11 : x - 3, y + 6, 5, 2, 'o'); rect(x + 4, y, 2, 4, '#b5611c'); return; }
+  rect(x, y, 13, 6, 'o'); rect(hx, y - 4, 7, 7, 'o'); rect(hx, y - 6, 2, 2, 'o'); rect(hx + 5, y - 6, 2, 2, 'o'); px(hx + (f ? 1 : 5), y - 2, 'k');
+  rect(f ? x + 13 : x - 4, y - 3 - step, 4, 2, 'o'); rect(f ? x + 15 : x - 4, y - 6 - step, 2, 4, 'o');
+  for (const sx of [3, 6, 9]) rect(x + sx, y, 1, 3, '#b5611c');
+  rect(x + 1, y + 6, 2, 2 + step, 'o'); rect(x + 10, y + 6, 2, 3 - step, 'o'); rect(x + 4, y + 6, 2, 3 - step, 'o'); rect(x + 8, y + 6, 2, 2 + step, 'o');
+}
+const ROOM_EXTRAS = { duck: duckExtras, reader: readerExtras, shooter: shooterExtras, tiny: candyExtras, streamer: streamExtras, artist: studioExtras };
+const GINGER = ['duck', 'reader', 'shooter'].includes(kind);
+const ROOM_DRAW = { duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom, tiny: drawCandyRoom, streamer: drawStreamRoom, artist: drawStudio };
 
 function stepActors() { if (ROOM_DRAW[kind]) stepRoom(); else if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
-function drawScene() { if (ROOM_DRAW[kind]) { ROOM_DRAW[kind](); ROOM_EXTRAS[kind](); } else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
+function drawScene() { if (ROOM_DRAW[kind]) { ROOM_DRAW[kind](); ROOM_EXTRAS[kind](); if (GINGER) drawGinger(); } else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
 
 // ---------------------------------------------------------------- loop, about 15 frames a second
 let last = 0, running = false;
@@ -817,7 +965,7 @@ function randomScene() {
 return {
   start() { if (!running) { running = true; requestAnimationFrame(loop); } },
   stop() { running = false; bubble.hidden = true; },
-  newScene() { randomScene(); bubbleUntil = 0; bubble.hidden = true; },
+  newScene() { randomScene(); room.art = Math.floor(Math.random() * 3); bubbleUntil = 0; bubble.hidden = true; },
   // placement: the piece part of a FEN. flipped: true when the player has Black (their side is always at the bottom).
   setPosition(placement, flipped) {
     flip = flipped;
@@ -848,6 +996,7 @@ return {
   },
   say,
   line,
+  setPlainPieces(on) { plainPieces = !!on; },
   joke() { say(JOKES[Math.floor(Math.random() * JOKES.length)]); },
 };
 }

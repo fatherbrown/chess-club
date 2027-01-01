@@ -33,6 +33,9 @@ const YOUTHS = [
   { id: 'duck',    scene: 'duck',    novice: 3, name: 'הברווז', elo: 800,  desc: 'תרנגולות, קוביות ובדיחות פלוצים' },
   { id: 'reader',  scene: 'reader',  novice: 4, name: 'הקוראת', elo: 1000, desc: 'ספרים, חתולים ומדפסת תלת־ממד' },
   { id: 'shooter', scene: 'shooter', novice: 5, name: 'הקלע',   elo: 1200, desc: 'כדורסל, מוזיקה וקומיקס' },
+  { id: 'tiny',     scene: 'tiny',     novice: 1, name: 'הזעירה',  elo: 400,  desc: 'ורוד, ממתקים ונטייה קלה לפשע' },
+  { id: 'streamer', scene: 'streamer', novice: 3, name: 'הסטרימר', elo: 800,  desc: 'מסכים, כדורגל ומנה חמה' },
+  { id: 'artist',   scene: 'artist',   novice: 4, name: 'האמנית',  elo: 1000, desc: 'מציירת, תופרת, מפסלת. לא מחשבת' },
 ];
 for (const y of YOUTHS) byId[y.id] = y;
 // A young member can be set to any of the beginner levels; g.level remembers the choice for the game.
@@ -42,13 +45,41 @@ const eloOf = (g) => (g.level && byId[g.opp].scene ? NOVICES[g.level - 1].elo : 
 function faceIcon(id) {
   const c = document.createElement('canvas'); c.width = c.height = 16;
   const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  const look = { duck: ['#7ec8f0', '#1f8a2c'], reader: ['#e9d7b8', '#b05cc9'], shooter: ['#33415c', '#1a2a6c'] }[id];
+  const look = { duck: ['#7ec8f0', '#1f8a2c'], reader: ['#e9d7b8', '#b05cc9'], shooter: ['#33415c', '#1a2a6c'], tiny: ['#f7c6d9', '#f06fa8'], streamer: ['#1b1630', '#111111'], artist: ['#f3ead6', '#2f8f3a'] }[id];
   r(0, 0, 16, 16, look[0]); r(2, 13, 12, 3, look[1]); r(7, 11, 2, 2, '#d9a57a');
   r(4, 4, 8, 8, '#f0b888'); r(5, 7, 2, 2, '#000'); r(9, 7, 2, 2, '#000'); r(5, 7, 1, 1, '#fff'); r(9, 7, 1, 1, '#fff'); r(7, 10, 2, 1, '#c0392b');
   if (id === 'duck') { r(3, 2, 10, 3, '#000'); r(3, 4, 2, 3, '#000'); r(11, 4, 1, 2, '#000'); r(7, 1, 3, 1, '#000'); r(12, 11, 3, 2, '#fff'); r(15, 12, 1, 1, '#e07b24'); }
   if (id === 'reader') { r(3, 2, 10, 3, '#000'); r(2, 4, 2, 8, '#000'); r(12, 4, 2, 8, '#000'); r(5, 5, 4, 1, '#000'); }
   if (id === 'shooter') { r(4, 2, 8, 2, '#000'); r(3, 3, 1, 3, '#000'); r(12, 3, 1, 3, '#000'); r(9, 1, 3, 1, '#000'); r(12, 12, 3, 3, '#e07b24'); r(13, 12, 1, 3, '#000'); }
+  if (id === 'tiny') { r(3, 2, 10, 3, '#c9a24b'); r(3, 4, 1, 3, '#c9a24b'); r(12, 4, 1, 3, '#c9a24b'); r(1, 4, 2, 5, '#c9a24b'); r(13, 4, 2, 5, '#c9a24b'); r(12, 9, 1, 4, '#fff'); r(11, 7, 3, 3, '#e03a3a'); }
+  if (id === 'streamer') { r(4, 2, 8, 2, '#000'); r(3, 3, 1, 3, '#000'); r(12, 3, 1, 3, '#000'); r(3, 1, 10, 1, '#8a8f98'); r(2, 2, 2, 6, '#8a8f98'); r(12, 2, 2, 6, '#8a8f98'); r(12, 9, 3, 1, '#8a8f98'); r(1, 12, 2, 2, '#e03a3a'); }
+  if (id === 'artist') { r(3, 2, 10, 3, '#a9713d'); r(2, 4, 2, 11, '#a9713d'); r(12, 4, 2, 11, '#a9713d'); r(3, 0, 10, 3, '#d9483b'); r(11, 0, 3, 1, '#d9483b'); }
   return c.toDataURL();
+}
+// Chess words the young members know: a pawn move that gives the castled king air, and a smothered mate.
+function isLuft(res) {
+  if (res.piece !== 'p' || !'gh'.includes(res.from[0]) || res.from[0] !== res.to[0] || Math.abs(res.to[1] - res.from[1]) !== 1) return false;
+  const rank = res.color === 'w' ? '1' : '8';
+  return ['g', 'h'].some((f) => { const k = chess.get(f + rank); return !!k && k.type === 'k' && k.color === res.color; });
+}
+function isSmothered() {
+  if (!chess.isCheckmate()) return false;
+  const h = chess.history({ verbose: true }), last = h[h.length - 1], turn = chess.turn();
+  if (!last || last.piece !== 'n') return false;
+  let ks = null;
+  for (const row of chess.board()) for (const p of row) if (p && p.type === 'k' && p.color === turn) ks = p.square;
+  const f = ks.charCodeAt(0) - 97, rk = +ks[1];
+  for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+    const ff = f + df, rr = rk + dr;
+    if ((!df && !dr) || ff < 0 || ff > 7 || rr < 1 || rr > 8) continue;
+    const p = chess.get('abcdefgh'[ff] + rr);
+    if (!p || p.color !== turn) return false;
+  }
+  return true;
+}
+function applyPieces() {
+  $('game').classList.toggle('realpieces', !!store.prefs.plainPieces);
+  if (park) park.setPlainPieces(!!store.prefs.plainPieces);
 }
 
 // Endgame drills. Positions are from the Lucas Chess training files (Rui Grafino, Victor Perez)
@@ -515,6 +546,7 @@ function enterGame() {
   const kind = sceneOf(game);
   park = kind ? scenes[kind] || (scenes[kind] = createPark($('parkCanvas'), $('parkBubble'), kind)) : null;
   if (park) park.newScene();
+  applyPieces();
   showParkView();
   if (inPark() && !game.over && game.moves.length === 0) setTimeout(() => { if (inPark() && !game.over && !park.line('open')) park.joke(); }, 1800);
   buildBoard();
@@ -574,6 +606,7 @@ function applyMove(mv) {
   if (inPark()) park.move(res.from, res.to, res.color === 'w' ? res.piece.toUpperCase() : res.piece, chess.fen().split(' ')[0], side !== game.me);
   if (inPark() && !chess.isGameOver()) {      // the young members comment on checks and captures
     if (side !== game.me && chess.isCheck()) park.line('check');
+    else if (side !== game.me && isLuft(res)) park.line('luft');
     else if (res.captured && Math.random() < 0.6) park.line(side !== game.me ? 'takes' : 'loses');
   }
   selected = null;
@@ -628,7 +661,7 @@ function endGame(result, reason) {
   }
   game.over = { result, reason, myScore, delta };
   if (inPark() && game.park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
-  else if (inPark()) park.line(myScore === 1 ? 'lose' : myScore === 0 ? 'win' : 'draw');
+  else if (inPark() && !(isSmothered() && park.line(myScore === 0 ? 'smother' : 'smothered'))) park.line(myScore === 1 ? 'lose' : myScore === 0 ? 'win' : 'draw');
   saveStore();
   renderAll();
   if (inPark()) {
@@ -1016,10 +1049,14 @@ function buildBoard() {
   }
 }
 
+let shownLen = -1;
 function renderBoard() {
   const c = review ? review.chess : chess;       // while analysing, the board shows the reviewed position
   const hist = c.history({ verbose: true });
   const last = hist[hist.length - 1];
+  // a move just made slides from its square (not a dragged one, and not where the pixel scene animates it itself)
+  const slide = !review && hist.length === shownLen + 1 && performance.now() >= suppressClickUntil && (!inPark() || store.prefs.plainPieces);
+  if (!review) shownLen = hist.length;
   const targets = selected && !review ? c.moves({ square: selected, verbose: true }) : [];
   const best = review && review.bestSquares ? review.bestSquares : [];
   let checkSq = null;
@@ -1039,6 +1076,11 @@ function renderBoard() {
         img.alt = '';
         img.draggable = false;
         el.append(img);
+        if (slide && last && sq === last.to && img.animate) {
+          const a = sqEls[last.from].getBoundingClientRect(), b = el.getBoundingClientRect();
+          el.style.zIndex = 5;
+          img.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }).onfinish = () => { el.style.zIndex = ''; };
+        }
       }
       el.dataset.p = want;
     }
@@ -1565,13 +1607,16 @@ function openPark() {
 
 function openGameSettings() {
   if (!game) return;
-  const v = { pace: game.pace, volume: store.prefs.volume };
-  const veil = openSheet(`<h2>קצב היריב</h2>
+  const v = { pace: game.pace, volume: store.prefs.volume, pieces: store.prefs.plainPieces ? 'plain' : 'pixel' };
+  const veil = openSheet(`<h2>הגדרות המשחק</h2>
     <p class="sub">השינוי חל מיד, גם באמצע המשחק.</p>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
+    ${sceneOf(game) ? `<div class="field"><span>הכלים בחדרים</span>${seg('pieces', [{ id: 'pixel', label: 'מפוקסלים' }, { id: 'plain', label: 'רגילים' }], v.pieces)}</div>` : ''}
     <div class="row"><button class="btn primary" data-a="ok" type="button">סגירה</button></div>`);
   wireSegs(veil, v);
   veil.addEventListener('click', () => {
+    store.prefs.plainPieces = v.pieces === 'plain';
+    applyPieces();
     if (game) game.pace = v.pace;
     store.prefs.pace = v.pace;
     saveStore();
