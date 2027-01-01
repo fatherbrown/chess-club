@@ -206,10 +206,34 @@ function openSheet(html, { dismiss = true } = {}) {
   veil.className = 'veil';
   veil.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
   if (dismiss) veil.addEventListener('click', (e) => { if (e.target === veil) veil.remove(); });
+  else veil.dataset.keep = '1';            // must be answered: the phone's back button does not close it
   $('dialogs').append(veil);
   return veil;
 }
 function closeSheets() { $('dialogs').innerHTML = ''; }
+
+// The phone's back button. While a game or a sheet is on screen, one extra entry is kept in the
+// browser's history; "back" then lands in the app (close the sheet, or return to the club)
+// instead of leaving it. At the club screen with nothing open, back leaves the app as usual.
+let backGuard = !!(history.state && history.state.guard), backSkip = false, backQueued = false;
+const atRoot = () => !game && !$('dialogs').children.length;
+function syncBack() {
+  if (backQueued) return;
+  backQueued = true;
+  setTimeout(() => {
+    backQueued = false;
+    if (!atRoot() && !backGuard) { history.pushState({ guard: true }, ''); backGuard = true; }
+    else if (atRoot() && backGuard) { backGuard = false; backSkip = true; history.back(); }
+  }, 0);
+}
+window.addEventListener('popstate', () => {
+  if (backSkip) { backSkip = false; return; }
+  backGuard = false;
+  const top = $('dialogs').lastElementChild;
+  if (top) { if (!top.dataset.keep) top.remove(); }
+  else if (game) leaveGame();
+  syncBack();
+});
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">` + options.map((o) =>
     `<button type="button" data-v="${o.id}" aria-pressed="${o.id === value}">${esc(o.label)}</button>`).join('') + '</div>';
@@ -481,6 +505,7 @@ function enterGame() {
   buildBoard();
   turnStart = performance.now();
   renderAll();
+  syncBack();
   if (!game.over && chess.turn() === engColor()) engineTurn();
 }
 
@@ -502,6 +527,7 @@ function leaveGame() {
   $('game').hidden = true;
   $('lobby').hidden = false;
   renderLobby();
+  syncBack();
 }
 
 function chargeClock() {
@@ -1065,6 +1091,7 @@ function renderClocks() {
 function renderStatus() {
   $('btnAnalyze').hidden = !game.over || !!review;
   $('btnGameSettings').hidden = !!game.over;
+  $('btnCloseHere').hidden = !!game.over;
   $('gameActions').hidden = !!review;
   $('reviewBar').hidden = !review;
   if (review) return renderReview();
@@ -1592,12 +1619,16 @@ function start(hotData) {
   $('btnPark').onclick = openPark;
   $('btnParkView').onclick = toggleParkView;
   $('stage').addEventListener('click', () => { if (finaleTimer && performance.now() - finaleStart > 1500) showResult(); });
-  $('btnCloseGame').onclick = () => {
+  // Closing the open game without a result: from the club screen, or from inside the game.
+  const askCloseGame = () => {
     const veil = openSheet(`<h2>לסגור את המשחק הפתוח?</h2><p class="sub">המשחק יימחק בלי תוצאה, והדירוג לא ישתנה.</p>
       <div class="row"><button class="btn" data-a="no" type="button">להשאיר</button><button class="btn primary" data-a="yes" type="button">לסגור את המשחק</button></div>`);
     veil.querySelector('[data-a=no]').onclick = () => veil.remove();
-    veil.querySelector('[data-a=yes]').onclick = () => { veil.remove(); store.game = null; saveStore(); renderLobby(); };
+    veil.querySelector('[data-a=yes]').onclick = () => { veil.remove(); store.game = null; saveStore(); if (game) leaveGame(); else renderLobby(); };
   };
+  $('btnCloseGame').onclick = askCloseGame;
+  $('btnCloseHere').onclick = askCloseGame;
+  new MutationObserver(syncBack).observe($('dialogs'), { childList: true });
   $('rvBoris').onclick = reviewToBoris;
   $('btnRating').onclick = openRating;
   $('btnDraw').onclick = offerDraw;
