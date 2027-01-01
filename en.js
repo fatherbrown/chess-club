@@ -431,5 +431,7 @@ export default {
  "כמה שווה צריח? אל תענה, זה חשבון.": "How much is a rook worth? Don't answer, that's maths.",
  "שלוש ועוד חמש? אני מציירת, לא מחשבת.": "Three plus five? I paint, I don't count.",
  "אל תזוז, האור עליך מושלם.": "Don't move, the light on you is perfect.",
- "תפרתי כיסוי ללוח. רוצה לראות?": "I sewed a cover for the board. Want to see?"
+ "תפרתי כיסוי ללוח. רוצה לראות?": "I sewed a cover for the board. Want to see?",
+ "הייתי אחראי על ההיפנוט של בובי פישר. זה לא עבד.": "I was in charge of hypnotizing Bobby Fischer. It did not work.",
+ "נשחק את המשחק הגדול?": "Shall we play the Great Game?"
 };

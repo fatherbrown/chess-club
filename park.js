@@ -119,6 +119,7 @@ addGuest(); addGuest();
 
 // What the three young members say. idle: now and then; the rest: when it happens in the game.
 const ROOM_LINES = {
+  park: { open: 'נשחק את המשחק הגדול?' },
   duck: {
     open: 'קוואק. מי שמריח ראשון, מתחיל.', check: 'I fart in your general direction!', takes: 'פרררט. סליחה, זה היה הכלי שלך.', loses: ['זה לא אני, זה הסוס.', 'זה לא אני, זו המלכה.'], smother: 'מט חנק! אמרתי לך: שקט אבל קטלני.', smothered: 'חנקת אותי! אין פה אוויר בכלל.', luft: 'כולנו צריכים לופט.',
     win: 'שקט אבל קטלני.', lose: 'ניצחת. עכשיו תפתח חלון.', draw: 'תיקו. שנינו מריחים אותו דבר.',
@@ -150,7 +151,7 @@ const ROOM_LINES = {
     idle: ['כמה שווה צריח? אל תענה, זה חשבון.', 'שלוש ועוד חמש? אני מציירת, לא מחשבת.', 'אל תזוז, האור עליך מושלם.', 'תפרתי כיסוי ללוח. רוצה לראות?'],
   },
 };
-const JOKES = ROOM_LINES[kind] ? ROOM_LINES[kind].idle : kind === 'study' ? [
+const JOKES = ROOM_LINES[kind] && ROOM_LINES[kind].idle ? ROOM_LINES[kind].idle : kind === 'study' ? [
   'הניצחון בדרך. ההיסטוריה לא ממהרת, אבל היא בצד שלי.',
   'יחסי הכוחות עומדים להתהפך. באופן דיאלקטי, כמובן.',
   'כל רגלי הוא פרולטר. חכה שיתאגדו.',
@@ -169,6 +170,7 @@ const JOKES = ROOM_LINES[kind] ? ROOM_LINES[kind].idle : kind === 'study' ? [
   'אל תדאג, אף אחד לא מקשיב. חוץ מהספסל.',
   'אני מתגעגע אל יוליוס רוזנברג.',
   'מחר אני יוצא לדוג עם ג\'ורג\' סמיילי.',
+  'הייתי אחראי על ההיפנוט של בובי פישר. זה לא עבד.',
 ];
 let bubbleUntil = 0;
 function say(text) { bubble.textContent = text; bubble.hidden = false; bubbleUntil = T + 70; }
