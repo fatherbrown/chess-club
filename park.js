@@ -117,7 +117,25 @@ function addGuest(special) {
 }
 addGuest(); addGuest();
 
-const JOKES = kind === 'study' ? [
+// What the three young members say. idle: now and then; the rest: when it happens in the game.
+const ROOM_LINES = {
+  duck: {
+    open: 'קוואק. מי שמריח ראשון, מתחיל.', check: 'I fart in your general direction!', takes: 'פרררט. סליחה, זה היה הכלי שלך.', loses: 'זה לא אני, זה הסוס.',
+    win: 'שקט אבל קטלני.', lose: 'ניצחת. עכשיו תפתח חלון.', draw: 'תיקו. שנינו מריחים אותו דבר.',
+    idle: ['אני לא חושב, אני מתאפק.', 'התרנגולות אומרות שאתה בצרות.', 'בניתי טירה מקוביות. אתה לא מוזמן.', 'מי שהריח, הוא שהפריח.'],
+  },
+  reader: {
+    open: 'מזל שהיום לא יום שבת.', check: 'שח. רגע, אני באמצע פרק.', takes: 'החתול אומר תודה.', loses: 'לא נורא, אדפיס חדש.', wait: 'תעיר אותי כשתזוז.',
+    win: 'מט. אפשר לחזור לקרוא?', lose: 'קח צב. הדפסתי אותו בשבילך.', draw: 'תיקו. בספר זה נגמר יותר טוב.',
+    idle: ['בגדים זה לחלשים.', 'כן, אני מכינה לך עוד צב.', 'החתול ישן על הצריח שלי. לא מזיזים חתול.', 'עוד פרק אחד ואני איתך.'],
+  },
+  shooter: {
+    open: 'נשחק עד 21?', check: '将军! ג\'יאנג ג\'ון.', takes: 'חטיפה!', loses: 'עבירה! איפה השופט?',
+    win: 'סל על הבאזר.', lose: 'מי שהפסיד מדליק את הגריל. אז אני.', draw: 'הארכה?',
+    idle: ['אחרי המשחק, ברביקיו.', 'רגע, השיר הזה טוב.', 'קראת את החוברת החדשה?', 'הגנה! הגנה!'],
+  },
+};
+const JOKES = ROOM_LINES[kind] ? ROOM_LINES[kind].idle : kind === 'study' ? [
   'הניצחון בדרך. ההיסטוריה לא ממהרת, אבל היא בצד שלי.',
   'יחסי הכוחות עומדים להתהפך. באופן דיאלקטי, כמובן.',
   'כל רגלי הוא פרולטר. חכה שיתאגדו.',
@@ -510,6 +528,8 @@ function stepFinale() {
   } else if (kind === 'park' && f.kind === 'lose') {                // mission accomplished: confetti, and the pigeons take off
     if (f.t < 100 && f.t % 2 === 0) sparks.push({ x: Math.random() * W, y: -3, vx: Math.random() - 0.5, vy: 1.2 + Math.random(), c: 'ryoGp'[f.t % 5], life: 200 });
     for (const p of pigeons) { p.y -= 2.2; p.x += p.dir * 1.2; }
+  } else if (ROOM_DRAW[kind] && f.kind !== 'draw') {                 // the young members: fireworks either way
+    if (f.t < 100 && f.t % 9 === 1) burst(24 + Math.random() * 152, 16 + Math.random() * 90, f.kind === 'win' ? ['y', 'w', 'G'] : ['r', 'p', 's']);
   } else { oldMan.reach = 2; kid.reach = 2; }                        // a draw: hands meet over the board
   for (const p of sparks) {
     p.x += p.vx; p.y += p.vy; p.life--;
@@ -531,7 +551,7 @@ function drawFinale() {
   } else if (kind === 'park' && oldMan.gone) { rect(92, 104, 16, 5, '#4a4f58'); rect(89, 108, 22, 2, 'k'); }   // all that is left is the cap, on the edge of the table
   for (const p of sparks) { if (p.c === 'coin') { disc(p.x, p.y, 2, 'y'); px(p.x, p.y, 'o'); } else rect(p.x, p.y, 2, 2, p.c); }
   if (t > 18) {
-    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
+    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ROOM_DRAW[kind] ? [{ duck: 'PHEW', reader: 'THE END', shooter: 'SWISH' }[kind], '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
     g.globalAlpha = 0.74; rect(0, 150, W, 66, 'k'); g.globalAlpha = 1;
     text(title, title.length > 9 ? 162 : 157, title.length > 9 ? 2 : 3, colour);
     if (t > 40 && (t > 70 || (t >> 2) & 1)) text('GAME OVER', 186, 2, 'w');
@@ -539,8 +559,185 @@ function drawFinale() {
   }
 }
 
-function stepActors() { if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
-function drawScene() { if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
+// ---------------------------------------------------------------- the three young members: a world of cubes, a reader's room, a ball player's room
+const room = { idle: 0, puff: 0, hens: [{ x: 8, y: 268, d: 1 }, { x: 150, y: 300, d: -1 }, { x: 182, y: 150, d: 1 }], duck: 40, turtle: -16 };
+// One of the kind's lines for what just happened (see ROOM_LINES); false if it has nothing to say.
+function line(event) {
+  const set = ROOM_LINES[kind] && ROOM_LINES[kind][event];
+  if (!set) return false;
+  say(Array.isArray(set) ? set[Math.floor(Math.random() * set.length)] : set);
+  if (kind === 'duck' && event === 'check') room.puff = 45;
+  return true;
+}
+function stepRoom() {
+  if (boris.blink > 0) boris.blink--; else if (Math.random() < 0.02) boris.blink = 3;
+  if (oldMan.reach > 0) oldMan.reach--;
+  if (kid.reach > 0) kid.reach--;
+  if (kid.scratch > 0) kid.scratch--; else if (Math.random() < 0.004) kid.scratch = 24;
+  room.idle = oldMan.thinking || moving || finale ? 0 : room.idle + 1;     // how long the player has been thinking
+  if (room.puff > 0) room.puff--;
+  if (kind === 'reader' && room.idle === 170) line('wait');
+  if (kind === 'duck') {
+    for (const h of room.hens) { if (Math.random() < 0.02) h.d = -h.d; if ((T & 1) && Math.random() < 0.7) h.x += h.d * 0.8; }
+    const lanes = [[2, 18], [126, 186], [174, 188]];
+    room.hens.forEach((h, i) => { if (h.x < lanes[i][0]) { h.x = lanes[i][0]; h.d = 1; } if (h.x > lanes[i][1]) { h.x = lanes[i][1]; h.d = -1; } });
+    room.duck += 0.25; if (room.duck > 70) room.duck = 2;
+  }
+  if (kind === 'reader') { room.turtle += 0.12; if (room.turtle > 84) room.turtle = -16; }
+  if (kind === 'shooter') {
+    if (T % 6 === 0) smoke.push({ x: 12 + (T % 3) * 5, y: 270, life: 22 });
+    if (T % 300 > 150 && T % 14 === 0) notes.push({ x: 188, y: 262, life: 28 });
+  }
+  for (const p of smoke) { p.y -= 0.7; p.x += Math.sin((T + p.y) / 4) * 0.4; p.life--; }
+  for (let i = smoke.length - 1; i >= 0; i--) if (smoke[i].life <= 0) smoke.splice(i, 1);
+  for (const n of notes) { n.y -= 0.8; n.x += Math.sin((T + n.life) / 3) * 0.6; n.life--; }
+  for (let i = notes.length - 1; i >= 0; i--) if (notes[i].life <= 0) notes.splice(i, 1);
+  if (T % 280 === 200 && bubble.hidden && !finale) line('idle');
+  if (!bubble.hidden && T > bubbleUntil) bubble.hidden = true;
+}
+const box = (x, y, w, h, c, edge = 'k') => { rect(x, y, w, h, edge); rect(x + 1, y + 1, w - 2, h - 2, c); };
+// the opponent, seen from the front behind the table
+function youth(o) {
+  const ox = 100, talk = !bubble.hidden && (T >> 2) & 1;
+  rect(ox - 15, 84, 30, 30, o.shirt); rect(ox - 15, 84, 30, 2, o.trim);
+  rect(ox - 3, 79, 6, 6, 'f');
+  disc(ox, 70, 9, 'f');
+  o.hair(ox);
+  if (o.asleep) { rect(ox - 5, 70, 3, 1, 'k'); rect(ox + 3, 70, 3, 1, 'k'); }
+  else if (boris.blink === 0) { rect(ox - 5, 69, 2, 2, 'k'); rect(ox + 3, 69, 2, 2, 'k'); px(ox - 5, 69, 'w'); px(ox + 3, 69, 'w'); }
+  else { rect(ox - 5, 70, 2, 1, 'k'); rect(ox + 3, 70, 2, 1, 'k'); }
+  rect(ox - 2, 75, 4, talk ? 2 : 1, talk ? 'k' : 'r');
+  if (o.badge) o.badge(ox);
+  const reach = oldMan.reach > 0 ? 6 : 0;
+  rect(ox + 15, 88, 6, 22 + reach, o.shirt); rect(ox + 15, 110 + reach, 6, 3, 'f');
+  rect(ox - 21, 88, 6, 22, o.shirt); rect(ox - 21, 110, 6, 3, 'f');
+  if (oldMan.thinking) for (let i = 0; i < 3; i++) if (((T >> 2) % 4) > i) rect(ox + 14 + i * 5, 56 - i * 2, 3, 3, 'w');
+}
+function tableAndPlayers() {
+  rect(33, 116, 140, 140, '#3a2212'); rect(30, 112, 140, 140, 'b'); rect(30, 112, 140, 2, 'B'); rect(30, 112, 2, 140, 'B');
+  drawBoard();
+  drawKid();
+}
+function hen(x, y, d) {
+  x = Math.round(x); const f = d < 0, step = (T >> 2) & 1;
+  box(x, y, 11, 8, 'w'); box(f ? x - 5 : x + 8, y - 6, 8, 8, 'w');
+  rect(f ? x - 8 : x + 16, y - 3, 3, 2, 'y'); rect(f ? x - 3 : x + 10, y - 8, 4, 2, 'r'); rect(f ? x - 3 : x + 12, y - 4, 2, 2, 'k');
+  rect(x + 2, y + 8, 2, 2 + step, 'y'); rect(x + 7, y + 8, 2, 3 - step, 'y');
+}
+function drawDuckWorld() {
+  rect(0, 0, W, 104, 's');
+  box(166, 8, 18, 18, 'y', '#ffe9a8');
+  for (const [x, y, w] of [[10, 12, 34], [96, 6, 26], [128, 26, 18]]) { const dx = ((T / 12) | 0) % 12; rect(x + dx, y, w, 8, 'w'); rect(x + dx + 6, y - 5, w - 14, 5, 'w'); }
+  const cube = (x, y) => { rect(x, y, 16, 16, 'k'); rect(x + 1, y + 1, 14, 4, 'G'); rect(x + 1, y + 5, 14, 10, 'e'); rect(x + 4, y + 8, 2, 2, '#5a5f68'); rect(x + 10, y + 11, 2, 2, '#5a5f68'); };
+  for (let i = 0; i < 13; i++) cube(i * 16 - 4, 88);
+  cube(-4, 72); cube(12, 72); cube(-4, 56); cube(172, 72); cube(188, 72); cube(188, 56);
+  box(142, 50, 10, 38, 'b'); box(128, 22, 38, 30, 'g'); rect(134, 28, 5, 5, 'G'); rect(150, 38, 5, 5, 'G'); rect(156, 26, 4, 4, 'G');   // a cube tree
+  box(34, 60, 30, 28, 'B'); box(31, 52, 36, 10, 'r'); box(44, 72, 9, 16, 'b'); box(56, 64, 6, 6, 's');                                // a small hut
+  rect(0, 104, W, H - 104, 'G');
+  for (let i = 0; i < 46; i++) rect((i * 53) % W, 106 + (i * 37) % 212, 2, 2, 'g');
+  youth({ shirt: 'g', trim: 't', hair: (ox) => { rect(ox - 9, 60, 18, 6, 'k'); rect(ox - 9, 64, 3, 5, 'k'); rect(ox + 6, 64, 3, 4, 'k'); rect(ox - 2, 58, 6, 2, 'k'); },
+    badge: (ox) => { box(ox - 5, 92, 10, 10, 'B'); rect(ox - 3, 94, 6, 2, 'G'); } });
+  if (room.puff > 0) for (const [dx, dy, w] of [[26, 92, 8], [34, 86, 7], [40, 94, 5], [30, 80, 5]]) { const up = (45 - room.puff) / 5; rect(100 + dx + up, dy - up, w, w - 1, '#c9e08a'); rect(101 + dx + up, dy + 1 - up, w - 2, w - 3, '#e2f0b5'); }
+  tableAndPlayers();
+  // pickaxe in the ground, a tower of cubes, loose cubes
+  rect(186, 210, 2, 26, 'b'); rect(178, 207, 18, 4, 'e'); rect(176, 210, 3, 4, 'e'); rect(195, 210, 3, 4, 'e');
+  [['r', 4, 240], ['n', 4, 230], ['y', 4, 220], ['o', 4, 210]].forEach(([c, x, y]) => box(x, y, 12, 11, c));
+  [['p', 20, 296], ['o', 34, 304], ['r', 64, 300], ['y', 136, 262], ['n', 176, 250]].forEach(([c, x, y]) => box(x, y, 10, 10, c));
+  rect(60, 286, 4, 4, '#f1ead9'); rect(128, 312, 4, 4, '#f1ead9'); rect(190, 176, 4, 4, '#f1ead9');                                  // eggs
+  // the duck waddles along the bottom
+  const dx = Math.round(room.duck), dy = 276 + ((T >> 2) & 1);
+  box(dx, dy, 14, 10, 'w'); box(dx + 10, dy - 8, 9, 9, 'w'); rect(dx + 19, dy - 4, 5, 3, 'o'); rect(dx + 14, dy - 5, 2, 2, 'k'); rect(dx + 3, dy + 10, 2, 3, 'o'); rect(dx + 9, dy + 10, 2, 3, 'o');
+  hen(room.hens[0].x, 256, room.hens[0].d); hen(room.hens[1].x, 300, room.hens[1].d); hen(room.hens[2].x, 150, room.hens[2].d);
+}
+function drawReaderRoom() {
+  rect(0, 0, W, 104, '#e9d7b8');
+  for (let x = 12; x < W; x += 24) rect(x, 0, 1, 96, '#dcc7a2');
+  rect(0, 96, W, 8, 'b'); rect(0, 96, W, 1, 'B');
+  rect(0, 104, W, H - 104, '#b98b5e');
+  for (let y = 104; y < H; y += 12) { rect(0, y, W, 1, '#a87a4f'); for (let x = (y * 5) % 37; x < W; x += 37) rect(x, y, 1, 12, '#a87a4f'); }
+  // an overfull bookcase
+  rect(2, 6, 56, 92, 'b'); rect(2, 6, 56, 2, 'B');
+  for (let shelf = 0; shelf < 4; shelf++) {
+    const top = 10 + shelf * 22; rect(4, top, 52, 20, '#2e1a0e');
+    for (let i = 0, x = 5; x < 53; i++) { const k = shelf * 13 + i, w = 3 + (k * 7) % 3, h = 11 + (k * 5) % 8; rect(x, top + 20 - h, w, h, BOOK_COLOURS[k % 10]); px(x + 1, top + 22 - h, 'w'); x += w + 1; }
+  }
+  rect(6, 2, 18, 4, 'n'); rect(10, -1, 16, 3, 'r'); rect(32, 3, 20, 3, 'g');
+  // window, with a cat on the sill outside
+  box(64, 8, 30, 28, 's'); rect(78, 8, 2, 28, 'k'); rect(64, 21, 30, 2, 'k');
+  rect(67, 27, 9, 8, '#5a5f68'); rect(67, 24, 2, 3, '#5a5f68'); rect(74, 24, 2, 3, '#5a5f68'); rect(76, 31 - ((T >> 4) & 1) * 2, 2, 4, '#5a5f68');
+  // shelves of prints and the printer at work
+  rect(134, 14, 62, 2, 'b'); [['g', 136], ['o', 145], ['n', 154], ['p', 163], ['y', 172], ['r', 181], ['s', 189]].forEach(([c, x], i) => { rect(x, 8 - (i % 3) * 2, 6, 6 + (i % 3) * 2, c); px(x + 1, 9 - (i % 3) * 2, 'w'); });
+  rect(134, 40, 62, 2, 'b'); rect(138, 33, 10, 7, 'g'); rect(140, 30, 6, 3, 'G'); rect(148, 35, 3, 3, 'G'); rect(156, 30, 7, 10, 'w'); rect(170, 34, 12, 6, 'p'); rect(173, 30, 6, 4, 'p'); rect(186, 32, 6, 8, 'o');
+  box(142, 50, 48, 38, 'e'); rect(146, 54, 40, 28, '#1c2733'); rect(146, 59, 40, 1, 'E');
+  const head = 150 + Math.round((Math.sin(T / 6) + 1) * 14), grown = 2 + ((T >> 5) % 6);
+  rect(head, 60, 5, 5, 'o'); px(head + 2, 65, 'y'); rect(158, 80 - grown, 16, grown, 'G'); rect(162, 78 - grown, 8, 2, 'g'); rect(178, 84, 4, 2, T % 20 < 10 ? 'r' : '#5a1a14');
+  const reading = room.idle > 150;
+  youth({ shirt: '#b05cc9', trim: '#8a3fa3', asleep: false,
+    hair: (ox) => { rect(ox - 10, 60, 20, 7, 'k'); rect(ox - 11, 64, 4, 13, 'k'); rect(ox + 7, 64, 4, 13, 'k'); rect(ox - 6, 66, 8, 1, 'k'); },
+    badge: (ox) => { rect(ox - 4, 94, 2, 2, 'w'); rect(ox + 2, 94, 2, 2, 'w'); rect(ox - 2, 96, 4, 3, 'w'); } });
+  if (reading) {                                                                                                   // the book comes up when the player takes too long
+    box(82, 70, 19, 15, 'w'); box(100, 70, 19, 15, 'w'); rect(100, 70, 1, 15, 'r');
+    for (let i = 0; i < 4; i++) { rect(85, 73 + i * 3, 13, 1, 'e'); rect(103, 73 + i * 3, 13, 1, 'e'); }
+    rect(79, 80, 4, 4, 'f'); rect(118, 80, 4, 4, 'f');
+  } else { box(120, 104, 14, 5, 'r'); rect(121, 105, 2, 3, 'w'); }                                                   // otherwise it waits on the table edge
+  tableAndPlayers();
+  // the cat asleep at the corner of the table, breathing
+  const br = (T >> 4) & 1;
+  rect(146, 106 - br, 20, 8 + br, 'o'); rect(162, 101, 9, 9, 'o'); rect(162, 99, 2, 2, 'o'); rect(169, 99, 2, 2, 'o'); rect(142, 111, 5, 2, 'o'); rect(164, 105, 2, 1, 'k'); rect(168, 105, 2, 1, 'k'); rect(150, 107, 3, 2, 'b'); rect(157, 107, 3, 2, 'b');
+  // the floor: books, clothes, prints
+  const bk = (x, y, c, open) => { if (open) { box(x, y, 11, 8, 'w'); box(x + 10, y, 11, 8, 'w'); rect(x + 2, y + 3, 6, 1, 'e'); rect(x + 12, y + 3, 6, 1, 'e'); } else { box(x, y, 14, 5, c); rect(x + 1, y + 1, 2, 3, 'w'); } };
+  bk(3, 130, 'r'); bk(5, 125, 'n'); bk(2, 135, 'g'); bk(4, 170, '', true); bk(8, 205, 'y'); bk(176, 190, 'n'); bk(180, 185, 'o'); bk(174, 220, '', true);
+  bk(6, 262, 'p'); bk(30, 306, 'r'); bk(34, 301, 's'); bk(130, 300, '', true); bk(160, 270, 'g'); bk(56, 268, 'o');
+  rect(12, 282, 18, 7, 'p'); rect(9, 285, 5, 7, 'p'); rect(28, 285, 5, 6, 'p'); rect(17, 282, 6, 2, '#c45a86');                        // a shirt
+  rect(142, 280, 13, 5, 'n'); rect(142, 285, 4, 12, 'n'); rect(151, 285, 4, 12, 'n');                                                // trousers
+  rect(176, 300, 6, 7, 'w'); rect(184, 302, 6, 7, 'w'); rect(176, 300, 6, 1, 'r'); rect(184, 302, 6, 1, 'r');                        // socks
+  [['g', 6, 240], ['o', 182, 160], ['y', 190, 250], ['s', 20, 150], ['r', 186, 130], ['p', 66, 306]].forEach(([c, x, y]) => { rect(x, y + 3, 7, 4, c); rect(x + 2, y, 3, 3, c); });
+  const tx = Math.round(room.turtle), ty = 312;                                                                   // a printed turtle that somehow walks
+  rect(tx, ty, 12, 5, 'g'); rect(tx + 2, ty - 2, 8, 2, 'G'); rect(tx + 12, ty + 1, 4, 3, 'G'); px(tx + 15, ty + 1, 'k'); rect(tx + 1 + ((T >> 3) & 1), ty + 5, 2, 2, 'G'); rect(tx + 8 - ((T >> 3) & 1), ty + 5, 2, 2, 'G');
+}
+function drawShooterRoom() {
+  rect(0, 0, W, 104, '#33415c');
+  for (let x = 6; x < W; x += 24) rect(x, 0, 1, 96, '#2c3951');
+  rect(0, 96, W, 8, 'b'); rect(0, 96, W, 1, 'B');
+  rect(0, 104, W, H - 104, '#8a6a4a');
+  for (let y = 104; y < H; y += 12) { rect(0, y, W, 1, '#7a5c3f'); for (let x = (y * 5) % 37; x < W; x += 37) rect(x, y, 1, 12, '#7a5c3f'); }
+  // a band on stage, lights flashing
+  box(4, 6, 38, 52, '#1a1a2e', 'w'); rect(7, 40, 32, 15, '#3a1f5c');
+  [[11, 'r'], [21, 'y'], [31, 's']].forEach(([x, c], i) => { const hop = ((T >> 2) + i) % 3 === 0 ? 1 : 0; rect(x, 24 - hop, 4, 4, 'f'); rect(x - 1, 28 - hop, 6, 12, c); rect(x + 4, 31 - hop, 6, 1, 'w'); });
+  rect(20, 9, 6, 3, 'y'); rect(17, 12, 6, 3, 'y'); rect(20, 15, 6, 3, 'y'); rect(9, 46, 24, 1, 'w'); rect(12, 49, 18, 1, 'p');
+  if ((T >> 3) & 1) { px(8, 9, 'w'); px(37, 12, 'w'); } else { px(10, 14, 'y'); px(35, 8, 'y'); }
+  // a second poster, taped on crooked
+  box(46, 14, 26, 36, 'o', 'w'); rect(52, 21, 14, 14, 'k'); rect(55, 24, 8, 8, 'o'); rect(58, 27, 2, 2, 'k'); rect(49, 40, 20, 1, 'k'); rect(52, 43, 14, 1, 'k'); rect(44, 12, 6, 3, '#ffe9a8'); rect(68, 12, 6, 3, '#ffe9a8');
+  // the dunk
+  box(130, 4, 32, 48, 'y', 'w'); rect(153, 10, 6, 1, 'r'); rect(150, 11, 2, 9, 'w'); rect(142, 14, 4, 4, 'k'); rect(141, 18, 7, 12, 'r'); rect(147, 13, 4, 3, 'k'); rect(150, 9, 4, 4, 'o'); rect(140, 30, 3, 9, 'k'); rect(146, 30, 3, 7, 'k'); rect(134, 43, 24, 1, 'k'); rect(137, 46, 18, 1, 'k');
+  // pennant, and a hoop on the wall
+  for (let i = 0; i < 5; i++) rect(166, 6 + i * 2, 30 - i * 6, 2, 'n'); rect(169, 8, 6, 2, 'w');
+  box(168, 24, 28, 20, 'w'); box(176, 30, 12, 9, 'w', 'r'); rect(171, 45, 22, 3, 'o'); for (let i = 0; i < 9; i++) rect(173 + i * 2 + (i % 2), 48, 1, 10, 'w');
+  for (const [x, c, l] of [[82, 'y', 14], [90, 'E', 10], [110, 'o', 12], [118, 'y', 9]]) { rect(x, 0, 1, l, c); disc(x, l + 3, 3, c); }     // medals
+  youth({ shirt: 'n', trim: 'w', hair: (ox) => { rect(ox - 8, 60, 16, 5, 'k'); rect(ox - 9, 63, 2, 4, 'k'); rect(ox + 7, 63, 2, 4, 'k'); rect(ox + 2, 58, 5, 2, 'k'); },
+    badge: (ox) => { rect(ox - 6, 92, 3, 10, 'w'); rect(ox, 92, 6, 2, 'w'); rect(ox + 4, 92, 2, 5, 'w'); rect(ox, 96, 6, 2, 'w'); rect(ox, 96, 2, 6, 'w'); rect(ox, 100, 6, 2, 'w'); rect(ox - 12, 84, 5, 4, 'e'); rect(ox + 7, 84, 5, 4, 'e'); rect(ox - 10, 83, 20, 1, 'E'); } });
+  tableAndPlayers();
+  // a ball that will not stay still
+  const ball = (x, y) => { disc(x, y, 7, 'o'); rect(x, y - 7, 1, 15, 'k'); rect(x - 7, y, 15, 1, 'k'); px(x - 4, y - 4, '#f4a55a'); };
+  ball(15, 180 - Math.round(Math.abs(Math.sin(T / 5)) * 34)); rect(9, 189, 12, 1, '#6a4f35');
+  ball(186, 300);
+  // sneakers, comics, a hoodie, the Chinese exercise book, cans
+  rect(4, 300, 14, 5, 'w'); rect(4, 305, 16, 2, 'r'); rect(12, 297, 6, 3, 'w'); rect(24, 306, 14, 5, 'w'); rect(24, 311, 16, 2, 'r'); rect(32, 303, 6, 3, 'w');
+  const comic = (x, y, a, b2) => { box(x, y, 16, 20, 'w'); rect(x + 1, y + 1, 7, 7, a); rect(x + 8, y + 1, 7, 7, b2); rect(x + 1, y + 9, 14, 10, 's'); rect(x + 4, y + 12, 3, 3, 'k'); rect(x + 9, y + 14, 4, 1, 'k'); };
+  comic(176, 120, 'y', 'r'); comic(180, 146, 'p', 'G'); comic(134, 262, 'r', 'n'); comic(152, 284, 'y', 'G');
+  rect(46, 270, 18, 9, 'r'); rect(43, 273, 5, 9, 'r'); rect(62, 273, 5, 9, 'r'); rect(51, 270, 8, 3, '#8e2a20');
+  box(50, 296, 18, 14, 'w'); rect(54, 299, 10, 1, 'k'); rect(58, 299, 1, 8, 'k'); rect(54, 302, 10, 1, 'k'); rect(54, 306, 10, 1, 'k');
+  rect(6, 216, 6, 10, 'G'); rect(6, 216, 6, 1, 'E'); rect(14, 222, 10, 6, 'E'); rect(184, 236, 6, 10, 'r'); rect(184, 236, 6, 1, 'E');
+  // a table grill, and a speaker
+  box(4, 276, 26, 7, 'e'); rect(6, 273, 22, 3, 'k'); rect(8, 271, 5, 2, 'r'); rect(15, 271, 5, 2, '#8a3b1c'); rect(22, 271, 4, 2, 'r'); rect(6, 283, 3, 6, 'E'); rect(25, 283, 3, 6, 'E');
+  for (const p of smoke) px(p.x, p.y, p.life > 10 ? 'E' : 'e');
+  box(178, 264, 18, 24, 'k', 'e'); disc(187, 271, 3, 'e'); disc(187, 281, 5, 'e'); px(187, 281, 'k');
+  for (const n of notes) { rect(n.x, n.y, 1, 4, 'w'); rect(n.x - 1, n.y + 3, 2, 2, 'w'); px(n.x + 1, n.y, 'w'); }
+}
+const ROOM_DRAW = { duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom };
+
+function stepActors() { if (ROOM_DRAW[kind]) stepRoom(); else if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
+function drawScene() { if (ROOM_DRAW[kind]) ROOM_DRAW[kind](); else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
 
 // ---------------------------------------------------------------- loop, about 15 frames a second
 let last = 0, running = false;
@@ -553,8 +750,8 @@ function loop(now) {
 }
 // The season and the hour are drawn by lot for every game.
 function randomScene() {
-  season = kind === 'study' ? 0 : Math.floor(Math.random() * SEASONS.length);
-  hour = kind === 'study' || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
+  season = kind !== 'park' ? 0 : Math.floor(Math.random() * SEASONS.length);
+  hour = kind !== 'park' || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
   drift.length = 0;
   applyLook();
   finale = null; sparks.length = 0; oldMan.lift = 0; oldMan.gone = false; saucer.on = false;
@@ -594,6 +791,7 @@ return {
     return c;
   },
   say,
+  line,
   joke() { say(JOKES[Math.floor(Math.random() * JOKES.length)]); },
 };
 }

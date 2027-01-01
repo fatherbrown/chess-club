@@ -28,6 +28,13 @@ const MEMBERS = [...NOVICES, ...ENGINES];
 const byId = Object.fromEntries(MEMBERS.map((m) => [m.id, m]));
 // Boris runs the endgame room. He is not a club engine: he plays with the strong engine.
 byId.boris = { id: 'boris', name: 'בוריס', ver: '', elo: null };
+// The young members each have a room of their own (a scene in park.js) and play like one of the beginners.
+const YOUTHS = [
+  { id: 'duck',    scene: 'duck',    novice: 3, name: 'הברווז', elo: 800,  desc: 'תרנגולות, קוביות ובדיחות פלוצים' },
+  { id: 'reader',  scene: 'reader',  novice: 4, name: 'הקוראת', elo: 1000, desc: 'ספרים, חתולים ומדפסת תלת־ממד' },
+  { id: 'shooter', scene: 'shooter', novice: 5, name: 'הקלע',   elo: 1200, desc: 'כדורסל, מוזיקה וקומיקס' },
+];
+for (const y of YOUTHS) byId[y.id] = y;
 
 // Endgame drills. Positions are from the Lucas Chess training files (Rui Grafino, Victor Perez)
 // and the standard textbook positions; each was checked against the strong engine.
@@ -317,7 +324,7 @@ let review = null;       // set while a finished game is being analysed
 let finaleTimer = null, finaleStart = 0;   // the result sheet waits while a scene plays its closing number
 let park = null;         // the scene on screen now: the park, or Boris's room
 const scenes = {};       // each scene is created the first time it is needed
-const sceneOf = (g) => (g.park ? 'park' : g.opp === 'boris' ? 'study' : null);
+const sceneOf = (g) => (g.park ? 'park' : g.opp === 'boris' ? 'study' : (byId[g.opp] && byId[g.opp].scene) || null);
 // In the park the opponent is the old man, whichever engine plays for him.
 const oppName = (g) => (g.park ? 'הזקן' : byId[g.opp].name);
 // A game with a scene can also be shown on the ordinary board (game.plain) and switched back.
@@ -355,7 +362,7 @@ function newGame(oppId, setup) {
   else store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, color: setup.color };
   const me = train ? 'b' : setup.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color;
   store.game = {
-    opp: oppId, me, pace: setup.pace, rated: !train && !setup.park, train, park: !!setup.park,
+    opp: oppId, me, pace: setup.pace, rated: !train && !setup.park && !byId[oppId].scene, train, park: !!setup.park,
     tc: tc.id === 'none' ? null : { base: tc.base * 60000, inc: tc.inc * 1000, label: tc.label },
     clock: { w: tc.base * 60000, b: tc.base * 60000 },
     moves: [], over: null, bad: 0, lastScore: null, lastOffer: -99, date: new Date().toISOString().slice(0, 10),
@@ -444,7 +451,7 @@ function showParkView() {
   $('parkCanvas').hidden = !on;
   if (park) { if (on) park.start(); else park.stop(); }
   $('btnParkView').hidden = !(game && sceneOf(game));
-  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park ? 'חזרה לפארק' : 'חזרה לחדר של בוריס';
+  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park ? 'חזרה לפארק' : game && game.opp === 'boris' ? 'חזרה לחדר של בוריס' : 'חזרה לחדר';
 }
 function toggleParkView() {
   if (!game || !sceneOf(game)) return;
@@ -470,7 +477,7 @@ function enterGame() {
   park = kind ? scenes[kind] || (scenes[kind] = createPark($('parkCanvas'), $('parkBubble'), kind)) : null;
   if (park) park.newScene();
   showParkView();
-  if (inPark() && !game.over && game.moves.length === 0) setTimeout(() => { if (inPark() && !game.over) park.joke(); }, 1800);
+  if (inPark() && !game.over && game.moves.length === 0) setTimeout(() => { if (inPark() && !game.over && !park.line('open')) park.joke(); }, 1800);
   buildBoard();
   turnStart = performance.now();
   renderAll();
@@ -524,6 +531,10 @@ function applyMove(mv) {
   }
   moveSound(!!res.captured);
   if (inPark()) park.move(res.from, res.to, res.color === 'w' ? res.piece.toUpperCase() : res.piece, chess.fen().split(' ')[0], side !== game.me);
+  if (inPark() && !chess.isGameOver()) {      // the young members comment on checks and captures
+    if (side !== game.me && chess.isCheck()) park.line('check');
+    else if (res.captured && Math.random() < 0.6) park.line(side !== game.me ? 'takes' : 'loses');
+  }
   selected = null;
   checkEnd();
   saveStore();
@@ -576,6 +587,7 @@ function endGame(result, reason) {
   }
   game.over = { result, reason, myScore, delta };
   if (inPark() && game.park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
+  else if (inPark()) park.line(myScore === 1 ? 'lose' : myScore === 0 ? 'win' : 'draw');
   saveStore();
   renderAll();
   if (inPark()) {
@@ -1295,6 +1307,10 @@ function renderLobby() {
   const solved = DRILLS.filter((x) => store.boris[x.id] && store.boris[x.id].solved).length;
   $('borisScore').innerHTML = `הוכחת <span class="num">${solved}/${DRILLS.length}</span>`;
   renderHall();
+  $('youths').innerHTML = YOUTHS.map((m) => {
+    const r = store.records[m.id];
+    return `<button class="youth" type="button" data-id="${m.id}"><span class="elo num">${m.elo}</span><span class="name">${esc(m.name)}</span><span class="rank">${esc(m.desc)}</span><span class="score">${r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : ''}</span></button>`;
+  }).join('');
 }
 
 // The games hall: one slider instead of a card per opponent.
@@ -1564,6 +1580,7 @@ function start(hotData) {
   loadStore(hotData);
   $('board').addEventListener('click', (e) => { if (performance.now() < suppressClickUntil) return; const b = e.target.closest('.sq'); if (b) onSquare(b.dataset.sq); });
   wireDrag();
+  $('youths').addEventListener('click', (e) => { const b = e.target.closest('.youth'); if (b) openSetup(b.dataset.id); });
   $('hallCard').addEventListener('click', () => openSetup($('hallCard').dataset.id));
   $('hallRange').addEventListener('input', (e) => { store.prefs.hallOpp = MEMBERS[+e.target.value].id; saveStore(); renderHall(); });
   $('btnResume').onclick = enterGame;

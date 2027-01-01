@@ -46,6 +46,12 @@ html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
 .members{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .member{width:100%;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;text-align:start;background:var(--room-deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .member:active{background:var(--felt)}
+.youths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.youth{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:var(--room-deep);border:1px solid var(--line);border-radius:10px;padding:10px 6px;color:inherit}
+.youth:active{background:var(--felt)}
+.youth .elo{font-family:var(--display);font-size:20px;color:var(--brass)}
+.youth .name{font-weight:700;font-size:16px}
+.youth .rank,.youth .score{color:var(--muted);font-size:12.5px;line-height:1.35}
 .hall{display:flex;flex-direction:column;gap:6px}
 .hall input[type=range],.level input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--brass)}
 .hall-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
@@ -227,6 +233,9 @@ html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
     <span><span class="name" style="direction:rtl">השולחן של הזקן</span><br><span class="rank">משחק רגיל, עם סנאים, צופים ועונות שנה</span></span>
     <span class="score">ידידותי</span>
   </button>
+
+  <h2 class="section-title">החברים הצעירים <small>שלושה חדרים, שלושה אופיים</small></h2>
+  <div class="youths" id="youths"></div>
 
   <h2 class="section-title">אולם המשחקים <small>גרור כדי לבחור יריב</small></h2>
   <div class="hall">
