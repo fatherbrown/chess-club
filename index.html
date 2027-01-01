@@ -34,6 +34,9 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
 /* lobby */
 .masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 .masthead h1{font-size:30px;line-height:1.1}
+.mast-links{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+html[dir=ltr] .name{direction:ltr !important}
+html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
 .masthead p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .linkbtn{background:none;border:0;color:var(--brass);padding:6px 2px;text-decoration:underline;font-size:14px}
 .card-me{background:var(--felt);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -186,7 +189,8 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance}
       <h1>מועדון השחמט</h1>
       <p>יריבים ממאגר Lucas Chess</p>
     </div>
-    <button class="linkbtn" id="btnAbout" type="button">על המועדון</button>
+    <div class="mast-links"><button class="linkbtn" id="btnLang" type="button" lang="en">English</button>
+    <button class="linkbtn" id="btnAbout" type="button">על המועדון</button></div>
   </header>
 
   <section class="card-me" aria-label="הכרטיס שלך">

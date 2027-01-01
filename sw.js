@@ -1,6 +1,6 @@
 // Keeps a copy of the whole app on the phone so it also opens with no connection.
 // Raise the version when any file changes: the phone then fetches the new files.
-const VERSION = 'chess-club-16';
+const VERSION = 'chess-club-17';
 const FILES = [
   "./",
   "index.html",
@@ -10,6 +10,8 @@ const FILES = [
   "strong.js",
   "park.js",
   "novice.js",
+  "i18n.js",
+  "en.js",
   "stockfish/stockfish-19-lite-single.js",
   "stockfish/stockfish-19-lite-single.wasm",
   "book/fics15.bin",

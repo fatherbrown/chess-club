@@ -3,6 +3,7 @@ import { loadBook, bookMoves } from './book.js';
 import { evaluate, stopStrong } from './strong.js';
 import { createPark } from './park.js';
 import { pick as novicePick } from './novice.js';
+import { lang, setLang } from './i18n.js';
 
 /* ------------------------------------------------------------------ data */
 
@@ -1567,6 +1568,8 @@ function start(hotData) {
   $('hallRange').addEventListener('input', (e) => { store.prefs.hallOpp = MEMBERS[+e.target.value].id; saveStore(); renderHall(); });
   $('btnResume').onclick = enterGame;
   $('btnAbout').onclick = openAbout;
+  $('btnLang').textContent = lang === 'en' ? 'עברית' : 'English';
+  $('btnLang').onclick = () => setLang(lang === 'en' ? 'he' : 'en');
   $('btnTrainKid').onclick = openTraining;
   $('btnBoris').onclick = openBoris;
   $('btnPark').onclick = openPark;
