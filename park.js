@@ -634,8 +634,9 @@ function youth(o) {
   rect(ox - 2, 75, 4, talk ? 2 : 1, talk ? 'k' : 'r');
   if (o.badge) o.badge(ox);
   const reach = oldMan.reach > 0 ? 6 : 0;
-  rect(ox + 15, 88, 6, 22 + reach, o.shirt); rect(ox + 15, 110 + reach, 6, 3, 'f');
-  rect(ox - 21, 88, 6, 22, o.shirt); rect(ox - 21, 110, 6, 3, 'f');
+  // an arm that is busy (holding a book, a sweet, a phone) is drawn by the room, not here: two hands, never more
+  if (!o.rightUp) { rect(ox + 15, 88, 6, 22 + reach, o.shirt); rect(ox + 15, 110 + reach, 6, 3, 'f'); }
+  if (!o.leftUp) { rect(ox - 21, 88, 6, 22, o.shirt); rect(ox - 21, 110, 6, 3, 'f'); }
   if (oldMan.thinking) for (let i = 0; i < 3; i++) if (((T >> 2) % 4) > i) rect(ox + 14 + i * 5, 56 - i * 2, 3, 3, 'w');
 }
 function tableAndPlayers() {
@@ -697,13 +698,13 @@ function drawReaderRoom() {
   const head = 150 + Math.round((Math.sin(T / 6) + 1) * 14), grown = 2 + ((T >> 5) % 6);
   rect(head, 60, 5, 5, 'o'); px(head + 2, 65, 'y'); rect(158, 80 - grown, 16, grown, 'G'); rect(162, 78 - grown, 8, 2, 'g'); rect(178, 84, 4, 2, T % 20 < 10 ? 'r' : '#5a1a14');
   const reading = room.idle > 150;
-  youth({ shirt: '#b05cc9', trim: '#8a3fa3', asleep: false,
+  youth({ shirt: '#b05cc9', trim: '#8a3fa3', asleep: false, leftUp: reading, rightUp: reading,
     hair: (ox) => { rect(ox - 10, 60, 20, 7, 'k'); rect(ox - 11, 64, 4, 13, 'k'); rect(ox + 7, 64, 4, 13, 'k'); rect(ox - 6, 66, 8, 1, 'k'); },
     badge: (ox) => { rect(ox - 4, 94, 2, 2, 'w'); rect(ox + 2, 94, 2, 2, 'w'); rect(ox - 2, 96, 4, 3, 'w'); } });
   if (reading) {                                                                                                   // the book comes up when the player takes too long
     box(82, 70, 19, 15, 'w'); box(100, 70, 19, 15, 'w'); rect(100, 70, 1, 15, 'r');
     for (let i = 0; i < 4; i++) { rect(85, 73 + i * 3, 13, 1, 'e'); rect(103, 73 + i * 3, 13, 1, 'e'); }
-    rect(79, 80, 4, 4, 'f'); rect(118, 80, 4, 4, 'f');
+    rect(79, 84, 6, 9, '#b05cc9'); rect(116, 84, 6, 9, '#b05cc9'); rect(79, 80, 4, 4, 'f'); rect(118, 80, 4, 4, 'f');
   } else { box(120, 104, 14, 5, 'r'); rect(121, 105, 2, 3, 'w'); }                                                   // otherwise it waits on the table edge
   tableAndPlayers();
   // the floor: books, clothes, prints
@@ -824,11 +825,11 @@ function drawCandyRoom() {
   rect(131, 12, 6, 1, 'r'); rect(135, 11, 1, 3, 'r'); rect(136, 12, 2, 1, 'r'); rect(132, 37, 22, 1, 'r'); rect(134, 39, 18, 1, 'r');
   rect(176, 60, 12, 36, 'r'); rect(172, 92, 20, 4, '#8e2a20'); disc(182, 44, 17, '#eaf6ff'); disc(182, 44, 15, '#f4fbff');                    // gumball machine
   for (let i = 0; i < 16; i++) disc(172 + (i * 7) % 21, 36 + (i * 5) % 18, 2, ['r', 'y', 'g', 'p', 's', 'o'][i % 6]); rect(179, 72, 6, 5, 'k'); rect(180, 82, 4, 3, 'y');
-  youth({ shirt: '#f06fa8', trim: 'w',
+  youth({ shirt: '#f06fa8', trim: 'w', rightUp: true,
     hair: (ox) => { rect(ox - 9, 60, 18, 6, '#c9a24b'); rect(ox - 10, 63, 3, 6, '#c9a24b'); rect(ox + 7, 63, 3, 6, '#c9a24b'); rect(ox - 15, 64, 5, 9, '#c9a24b'); rect(ox + 10, 64, 5, 9, '#c9a24b'); rect(ox - 11, 64, 2, 2, 'r'); rect(ox + 9, 64, 2, 2, 'r'); },
     badge: (ox) => { rect(ox - 4, 93, 3, 3, 'w'); rect(ox + 1, 93, 3, 3, 'w'); rect(ox - 4, 95, 8, 3, 'w'); rect(ox - 2, 98, 4, 2, 'w'); rect(ox - 1, 100, 2, 1, 'w'); } });
   const lick = (T >> 3) & 1;                                                                                                               // always a sweet on the go
-  rect(108, 78 - lick, 1, 12, 'w'); disc(108, 75 - lick, 4, ['r', 'g', 'y', 'p'][(T >> 7) % 4]); px(107, 74 - lick, 'w'); px(109, 76 - lick, 'w'); rect(105, 88, 5, 4, 'f');
+  rect(108, 78 - lick, 1, 12, 'w'); disc(108, 75 - lick, 4, ['r', 'g', 'y', 'p'][(T >> 7) % 4]); px(107, 74 - lick, 'w'); px(109, 76 - lick, 'w'); rect(105, 88, 5, 4, 'f'); rect(115, 88, 6, 8, '#f06fa8'); rect(109, 91, 8, 4, '#f06fa8');
   tableAndPlayers();
 }
 function candyExtras() {
@@ -858,10 +859,10 @@ function drawStreamRoom() {
   for (let i = 0; i < 6; i++) { const y = 26 + ((i * 6 - (T >> 2)) % 30 + 30) % 30; rect(166, y, 3, 2, ['s', 'g', 'y', 'p', 'r', 'o'][i]); rect(170, y, 8 + (i * 5) % 14, 2, 'E'); }
   for (let i = 0; i < 3; i++) { const t = (T + i * 37) % 110; if (t < 40) { const x = 138 + i * 10, y = 52 - t; rect(x, y, 2, 2, 'r'); rect(x + 3, y, 2, 2, 'r'); rect(x, y + 1, 5, 2, 'r'); rect(x + 1, y + 3, 3, 1, 'r'); px(x + 2, y + 4, 'r'); } }   // hearts
   rect(82, 56, 36, 56, 'r'); rect(82, 56, 4, 56, 'k'); rect(114, 56, 4, 56, 'k'); rect(94, 52, 12, 6, 'r');                                           // the big chair
-  youth({ shirt: 'g', trim: 'w',
+  youth({ shirt: 'g', trim: 'w', leftUp: room.idle > 150, rightUp: room.idle > 150,
     hair: (ox) => { rect(ox - 8, 60, 16, 5, 'k'); rect(ox - 9, 63, 2, 4, 'k'); rect(ox + 7, 63, 2, 4, 'k'); rect(ox - 10, 58, 20, 2, 'e'); rect(ox - 12, 60, 3, 10, 'e'); rect(ox + 9, 60, 3, 10, 'e'); rect(ox + 9, 70, 1, 6, 'e'); rect(ox + 5, 76, 5, 2, 'e'); },
     badge: (ox) => { rect(ox - 5, 94, 3, 6, 'w'); rect(ox - 2, 96, 3, 2, 'w'); rect(ox + 1, 94, 3, 6, 'w'); } });
-  if (room.idle > 150) { box(92, 64, 16, 24, (T >> 2) & 1 ? '#9fd3f2' : '#c7e6fb', 'k'); rect(96, 70, 8, 6, 'r'); rect(95, 80, 10, 1, 'w'); rect(88, 82, 5, 5, 'f'); rect(107, 82, 5, 5, 'f'); }   // the player is slow: out comes the phone
+  if (room.idle > 150) { box(92, 64, 16, 24, (T >> 2) & 1 ? '#9fd3f2' : '#c7e6fb', 'k'); rect(96, 70, 8, 6, 'r'); rect(95, 80, 10, 1, 'w'); rect(80, 86, 9, 6, 'g'); rect(111, 86, 9, 6, 'g'); rect(88, 82, 5, 5, 'f'); rect(107, 82, 5, 5, 'f'); }   // the player is slow: out comes the phone
   tableAndPlayers();
 }
 function streamExtras() {
