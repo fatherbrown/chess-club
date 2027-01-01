@@ -433,5 +433,7 @@ export default {
  "אל תזוז, האור עליך מושלם.": "Don't move, the light on you is perfect.",
  "תפרתי כיסוי ללוח. רוצה לראות?": "I sewed a cover for the board. Want to see?",
  "הייתי אחראי על ההיפנוט של בובי פישר. זה לא עבד.": "I was in charge of hypnotizing Bobby Fischer. It did not work.",
- "נשחק את המשחק הגדול?": "Shall we play the Great Game?"
+ "נשחק את המשחק הגדול?": "Shall we play the Great Game?",
+ "הייתי רק חייל.": "I was only a pawn.",
+ "הוא התיישב בטעות על רץ מורעל.": "He accidentally sat on a poisoned bishop."
 };

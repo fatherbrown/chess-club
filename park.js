@@ -171,6 +171,8 @@ const JOKES = ROOM_LINES[kind] && ROOM_LINES[kind].idle ? ROOM_LINES[kind].idle 
   'אני מתגעגע אל יוליוס רוזנברג.',
   'מחר אני יוצא לדוג עם ג\'ורג\' סמיילי.',
   'הייתי אחראי על ההיפנוט של בובי פישר. זה לא עבד.',
+  'הייתי רק חייל.',
+  'הוא התיישב בטעות על רץ מורעל.',
 ];
 let bubbleUntil = 0;
 function say(text) { bubble.textContent = text; bubble.hidden = false; bubbleUntil = T + 70; }
