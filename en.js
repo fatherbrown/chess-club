@@ -380,5 +380,6 @@ export default {
  "אחרי המשחק, ברביקיו.": "After the game, barbecue.",
  "רגע, השיר הזה טוב.": "Wait, this song is good.",
  "קראת את החוברת החדשה?": "Have you read the new issue?",
- "הגנה! הגנה!": "Defence! Defence!"
+ "הגנה! הגנה!": "Defence! Defence!",
+ "רמת המשחק": "Playing level"
 };

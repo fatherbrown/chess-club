@@ -49,7 +49,7 @@ html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
 .youths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .youth{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:var(--room-deep);border:1px solid var(--line);border-radius:10px;padding:10px 6px;color:inherit}
 .youth:active{background:var(--felt)}
-.youth .elo{font-family:var(--display);font-size:20px;color:var(--brass)}
+.youth .face{width:64px;height:64px;image-rendering:pixelated;border-radius:10px;border:2px solid var(--brass)}
 .youth .name{font-weight:700;font-size:16px}
 .youth .rank,.youth .score{color:var(--muted);font-size:12.5px;line-height:1.35}
 .hall{display:flex;flex-direction:column;gap:6px}
@@ -213,6 +213,9 @@ html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
   <button class="resume" id="btnResume" type="button" hidden></button>
   <button class="linkbtn" id="btnCloseGame" type="button" style="align-self:center;margin-top:-8px" hidden>סגירת המשחק הפתוח בלי תוצאה</button>
 
+  <h2 class="section-title">החברים הצעירים <small>שלושה חדרים, שלושה אופיים</small></h2>
+  <div class="youths" id="youths"></div>
+
   <h2 class="section-title">חדר האימון <small>משחקים ידידותיים</small></h2>
   <button class="member" id="btnTrainKid" type="button">
     <span class="elo" aria-hidden="true"><img src="pieces/bk.svg" alt="" style="width:44px;height:44px;vertical-align:middle;background:#e9dfc4;border-radius:50%;padding:4px;box-sizing:border-box"></span>
@@ -233,9 +236,6 @@ html[dir=ltr] .reviewnav.two,html[dir=ltr] .reviewnav.one{direction:ltr}
     <span><span class="name" style="direction:rtl">השולחן של הזקן</span><br><span class="rank">משחק רגיל, עם סנאים, צופים ועונות שנה</span></span>
     <span class="score">ידידותי</span>
   </button>
-
-  <h2 class="section-title">החברים הצעירים <small>שלושה חדרים, שלושה אופיים</small></h2>
-  <div class="youths" id="youths"></div>
 
   <h2 class="section-title">אולם המשחקים <small>גרור כדי לבחור יריב</small></h2>
   <div class="hall">

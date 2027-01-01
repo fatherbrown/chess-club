@@ -35,6 +35,21 @@ const YOUTHS = [
   { id: 'shooter', scene: 'shooter', novice: 5, name: 'הקלע',   elo: 1200, desc: 'כדורסל, מוזיקה וקומיקס' },
 ];
 for (const y of YOUTHS) byId[y.id] = y;
+// A young member can be set to any of the beginner levels; g.level remembers the choice for the game.
+const noviceOf = (g) => (g.level && byId[g.opp].scene ? g.level : byId[g.opp].novice);
+const eloOf = (g) => (g.level && byId[g.opp].scene ? NOVICES[g.level - 1].elo : byId[g.opp].elo);
+// A small pixel portrait for the club screen.
+function faceIcon(id) {
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const look = { duck: ['#7ec8f0', '#1f8a2c'], reader: ['#e9d7b8', '#b05cc9'], shooter: ['#33415c', '#1a2a6c'] }[id];
+  r(0, 0, 16, 16, look[0]); r(2, 13, 12, 3, look[1]); r(7, 11, 2, 2, '#d9a57a');
+  r(4, 4, 8, 8, '#f0b888'); r(5, 7, 2, 2, '#000'); r(9, 7, 2, 2, '#000'); r(5, 7, 1, 1, '#fff'); r(9, 7, 1, 1, '#fff'); r(7, 10, 2, 1, '#c0392b');
+  if (id === 'duck') { r(3, 2, 10, 3, '#000'); r(3, 4, 2, 3, '#000'); r(11, 4, 1, 2, '#000'); r(7, 1, 3, 1, '#000'); r(12, 11, 3, 2, '#fff'); r(15, 12, 1, 1, '#e07b24'); }
+  if (id === 'reader') { r(3, 2, 10, 3, '#000'); r(2, 4, 2, 8, '#000'); r(12, 4, 2, 8, '#000'); r(5, 5, 4, 1, '#000'); }
+  if (id === 'shooter') { r(4, 2, 8, 2, '#000'); r(3, 3, 1, 3, '#000'); r(12, 3, 1, 3, '#000'); r(9, 1, 3, 1, '#000'); r(12, 12, 3, 3, '#e07b24'); r(13, 12, 1, 3, '#000'); }
+  return c.toDataURL();
+}
 
 // Endgame drills. Positions are from the Lucas Chess training files (Rui Grafino, Victor Perez)
 // and the standard textbook positions; each was checked against the strong engine.
@@ -386,7 +401,7 @@ function newGame(oppId, setup) {
   else store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, color: setup.color };
   const me = train ? 'b' : setup.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color;
   store.game = {
-    opp: oppId, me, pace: setup.pace, rated: !train && !setup.park && !byId[oppId].scene, train, park: !!setup.park,
+    opp: oppId, level: byId[oppId].scene && setup.level ? +setup.level : undefined, me, pace: setup.pace, rated: !train && !setup.park && !byId[oppId].scene, train, park: !!setup.park,
     tc: tc.id === 'none' ? null : { base: tc.base * 60000, inc: tc.inc * 1000, label: tc.label },
     clock: { w: tc.base * 60000, b: tc.base * 60000 },
     moves: [], over: null, bad: 0, lastScore: null, lastOffer: -99, date: new Date().toISOString().slice(0, 10),
@@ -806,7 +821,7 @@ async function engineTurn() {
 
   await bookReady;
   if (token !== turnToken) return;
-  const novice = byId[g.opp].novice;
+  const novice = noviceOf(g);
   // Beginners know no theory; the two better ones know the first few moves.
   let lan = novice ? (novice >= 4 && g.moves.length < (novice - 3) * 4 ? bookMove() : null) : trainMove() || bookMove();
   let fromBook = !!lan;
@@ -1057,7 +1072,7 @@ function renderMoves() {
 function renderSides() {
   if (!game) return;
   const m = byId[game.opp];
-  $('topName').innerHTML = game.park ? `הזקן <span class="num">(${m.elo})</span>` : m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${m.elo})</span>` : esc(m.name);
+  $('topName').innerHTML = game.park ? `הזקן <span class="num">(${m.elo})</span>` : m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${eloOf(game)})</span>` : esc(m.name);
   $('botName').innerHTML = `אתה <span class="num">(${store.rating})</span>`;
   const engToMove = !game.over && chess.turn() === engColor();
   const top = $('topNote');
@@ -1336,7 +1351,7 @@ function renderLobby() {
   renderHall();
   $('youths').innerHTML = YOUTHS.map((m) => {
     const r = store.records[m.id];
-    return `<button class="youth" type="button" data-id="${m.id}"><span class="elo num">${m.elo}</span><span class="name">${esc(m.name)}</span><span class="rank">${esc(m.desc)}</span><span class="score">${r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : ''}</span></button>`;
+    return `<button class="youth" type="button" data-id="${m.id}"><img class="face" src="${faces[m.id] || (faces[m.id] = faceIcon(m.id))}" alt=""><span class="name">${esc(m.name)}</span><span class="rank">${esc(m.desc)}</span><span class="score"><span class="num">${NOVICES[((store.prefs.youthLevel || {})[m.id] || m.novice) - 1].elo}</span>${r ? ' · ' : ''}${r ? `<span class="num">+${r.w} =${r.d} −${r.l}</span>` : ''}</span></button>`;
   }).join('');
 }
 
@@ -1345,6 +1360,7 @@ function hallOpp() {
   if (byId[store.prefs.hallOpp] && store.prefs.hallOpp !== 'boris') return byId[store.prefs.hallOpp];
   return MEMBERS.reduce((best, m) => (Math.abs(m.elo - store.rating) < Math.abs(best.elo - store.rating) ? m : best));
 }
+const faces = {};
 function renderHall() {
   const m = hallOpp();
   const r = store.records[m.id];
@@ -1359,9 +1375,11 @@ function renderHall() {
 function openSetup(id) {
   const m = byId[id];
   const v = { color: store.prefs.color, tc: store.prefs.tc, pace: store.prefs.pace, volume: store.prefs.volume };
+  if (m.scene) v.level = String((store.prefs.youthLevel || {})[id] || m.novice);
   const open = store.game && !store.game.over;
   const veil = openSheet(`<h2>משחק מול <span class="ltr">${esc(m.name)}</span></h2>
     <p class="sub">${m.novice ? `${esc(m.desc)} · דירוג משוער <span class="num">${m.elo}</span>` : `${rankOf(m.elo)} · דירוג <span class="num">${m.elo}</span> · מנוע <span class="ltr">${esc(m.name)} ${esc(m.ver)}</span>`}</p>
+    ${m.scene ? `<div class="field"><span>רמת המשחק</span>${seg('level', NOVICES.map((n) => ({ id: String(n.novice), label: String(n.elo) })), v.level)}</div>` : ''}
     <div class="field"><span>הצבע שלך</span>${seg('color', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }, { id: 'random', label: 'הגרלה' }], v.color)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
     <div class="field"><span>קצב התגובה של היריב</span>${seg('pace', PACES, v.pace)}</div>
@@ -1371,6 +1389,7 @@ function openSetup(id) {
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
   veil.querySelector('[data-a=go]').onclick = () => {
     closeSheets();
+    if (m.scene) { store.prefs.youthLevel = { ...(store.prefs.youthLevel || {}), [id]: +v.level }; }
     newGame(id, v);
   };
 }

@@ -734,10 +734,66 @@ function drawShooterRoom() {
   box(178, 264, 18, 24, 'k', 'e'); disc(187, 271, 3, 'e'); disc(187, 281, 5, 'e'); px(187, 281, 'k');
   for (const n of notes) { rect(n.x, n.y, 1, 4, 'w'); rect(n.x - 1, n.y + 3, 2, 2, 'w'); px(n.x + 1, n.y, 'w'); }
 }
+// More clutter for the three rooms: drawn last, in the places the table and the players leave free.
+function duckExtras() {
+  for (let i = 0; i < 3; i++) { const x = (T / 3 + i * 70) % 230 - 15, y = 34 + i * 7 + ((T >> 3) & 1); px(x, y, 'k'); px(x + 1, y + 1, 'k'); px(x + 2, y, 'k'); }   // birds
+  for (let i = 0; i < 13; i++) if (i !== 5 && i !== 6) { rect(i * 16 + 2, 84, 2, 3, 'ryp'[i % 3]); rect(i * 16 + 9, 85, 2, 2, 'ypw'[i % 3]); }                       // flowers on the wall of cubes
+  for (let y = 112; y < 204; y += 12) rect(1, y, 3, 9, 'B'); rect(2, 114, 1, 88, 'b');                                                                                  // fence
+  box(8, 118, 18, 13, 'B'); rect(8, 123, 18, 1, 'k'); rect(16, 122, 2, 3, 'y');                                                                                     // chest
+  rect(14, 160, 2, 12, 'b'); box(6, 148, 18, 12, 'B'); rect(9, 152, 12, 1, 'k'); rect(9, 155, 8, 1, 'k');                                                           // sign
+  for (const [x, y, c] of [[22, 138, 'r'], [8, 182, 'y'], [20, 196, 'p'], [178, 112, 'y'], [194, 134, 'r'], [176, 196, 'p'], [46, 262, 'r'], [90, 306, 'y'], [112, 300, 'p'], [196, 296, 'r'], [24, 312, 'y'], [124, 280, 'w']]) { rect(x, y, 3, 3, c); px(x + 1, y + 1, 'y'); rect(x + 1, y + 3, 1, 3, 't'); }
+  rect(192, 120, 2, 9, 'b'); rect(191, 115 - ((T >> 2) & 1), 4, 5, (T >> 1) & 1 ? 'y' : 'o');                                                                       // torch
+  box(176, 224, 15, 10, 'p'); box(187, 219, 9, 9, 'p'); rect(192, 223, 3, 2, '#c45a86'); rect(189, 221, 1, 1, 'k'); rect(178, 234, 2, 3, 'p'); rect(186, 234, 2, 3, 'p');   // a square pig
+  rect(150, 270, 44, 22, 'n'); rect(152, 268, 40, 26, 'n'); rect(153, 270, 38, 22, 's'); rect(158, 274, 10, 1, 'S'); rect(174, 284, 12, 1, 'S');                       // pond
+  for (let i = 0; i < 2; i++) { const x = 160 + i * 14 + Math.round(Math.sin(T / 9 + i) * 3), y = 278 + i * 5; box(x, y, 7, 5, 'y'); rect(x + 6, y + 1, 2, 2, 'o'); px(x + 4, y + 1, 'k'); }
+  for (const [x, y, c] of [[70, 262, 'e'], [74, 252, 'B'], [138, 300, 'G'], [112, 262, 'b'], [2, 300, 's']]) box(x, y, 10, 10, c);
+  for (const [x, y] of [[28, 290], [196, 202], [84, 314]]) { rect(x, y, 5, 3, 'r'); px(x + 1, y, 'w'); px(x + 3, y + 1, 'w'); rect(x + 2, y + 3, 1, 3, 'w'); }              // mushrooms
+}
+function readerExtras() {
+  for (let x = 60; x < 134; x += 6) { px(x, 3 + ((x / 6) & 1), 'k'); rect(x, 4 + ((x / 6) & 1), 2, 2, ((T >> 3) + x) % 3 ? 'ryGps'[(x / 6) % 5] : 'w'); }              // fairy lights
+  box(99, 9, 30, 22, 'p', 'w'); rect(108, 18, 12, 9, 'k'); rect(108, 15, 3, 3, 'k'); rect(117, 15, 3, 3, 'k'); px(111, 21, 'y'); px(116, 21, 'y'); rect(120, 22, 4, 2, 'k');   // a cat poster
+  box(103, 35, 22, 16, 'w'); rect(104, 36, 20, 3, 'r'); for (let i = 0; i < 12; i++) px(106 + (i % 6) * 3, 42 + Math.floor(i / 6) * 4, 'e'); box(119, 40, 5, 5, 'w', 'r');   // calendar, Saturday circled
+  for (const [y, c] of [[160, 'r'], [155, 's'], [150, 'y'], [145, 'g'], [140, 'p']]) { box(2, y, 16, 5, c); rect(3, y + 1, 2, 3, 'w'); }                               // a tower of books
+  rect(6, 230, 12, 10, 'o'); rect(5, 228, 14, 3, '#b5611c'); rect(9, 214, 3, 14, 'g'); rect(4, 216, 6, 4, 'G'); rect(12, 212, 7, 5, 'G'); rect(10, 208, 4, 5, 'G');        // a plant
+  for (const [x, y, c] of [[18, 190, 'r'], [10, 252, 'n'], [188, 206, 'y'], [192, 172, 'g']]) { disc(x, y, 5, c); disc(x, y, 2, '#2e1a0e'); rect(x + 4, y + 4, 4, 1, c); }   // filament spools
+  for (let i = 0; i < 14; i++) px(178 + (i * 5) % 17, 236 + (i * 7) % 11, 'G'); rect(182, 240, 8, 1, 'G'); rect(180, 244, 6, 1, 'g');                               // a print gone wrong
+  box(40, 282, 24, 13, 's'); rect(42, 284, 20, 1, 'S'); rect(47, 288, 10, 1, 'w');                                                                                  // pillow
+  const tail = (T >> 3) & 1;
+  rect(68, 284, 11, 10, 'k'); rect(70, 277, 8, 8, 'k'); rect(70, 275, 2, 2, 'k'); rect(76, 275, 2, 2, 'k'); px(72, 280, 'y'); px(75, 280, 'y'); rect(79, 290 - tail * 2, 5, 2, 'k');   // the other cat, awake
+  box(180, 266, 17, 20, 'r'); rect(183, 274, 11, 8, '#8e2a20'); rect(186, 264, 5, 3, 'k');                                                                          // school bag
+  for (const [x, y, c] of [[122, 264, 'y'], [128, 270, 'p'], [168, 310, 's'], [116, 312, 'o'], [196, 228, 'r'], [24, 226, 'n'], [26, 180, 'y']]) { rect(x, y + 3, 6, 4, c); rect(x + 1, y, 4, 3, c); px(x + 2, y + 1, 'k'); }
+  rect(24, 246, 7, 6, 'w'); rect(31, 247, 2, 3, 'w'); rect(25, 247, 5, 1, 'b');                                                                                     // a mug of cocoa
+  for (const [x, y] of [[92, 300], [150, 258], [60, 314], [194, 292]]) rect(x, y, 4, 3, 'w');                                                                       // scraps of paper
+}
+function shooterExtras() {
+  box(84, 22, 32, 16, 'k', 'e');                                                                                                                                     // scoreboard
+  const digit = (x, rows) => rows.forEach((r, j) => { for (let i = 0; i < 3; i++) if (r[i] === 'X') rect(x + i * 2, 25 + j * 2, 2, 2, 'r'); });
+  digit(87, ['XX.', '..X', '.X.', 'X..', 'XXX']); digit(94, ['.X.', 'XX.', '.X.', '.X.', 'XXX']); digit(104, ['.X.', 'XX.', '.X.', '.X.', 'XXX']); digit(110, ['XXX', 'X.X', 'XXX', '..X', 'XXX']);
+  if ((T >> 3) & 1) { px(101, 28, 'y'); px(101, 32, 'y'); }
+  rect(4, 86, 68, 2, 'b'); rect(6, 88, 2, 5, 'b'); rect(68, 88, 2, 5, 'b');                                                                                          // a shelf of trophies
+  for (const [x, h] of [[9, 14], [22, 10], [34, 17]]) { rect(x + 2, 84 - 3, 6, 3, 'y'); rect(x + 4, 84 - h + 4, 2, h - 6, 'y'); rect(x, 84 - h, 10, 5, 'y'); rect(x - 1, 84 - h + 1, 1, 3, 'y'); rect(x + 10, 84 - h + 1, 1, 3, 'y'); }
+  disc(56, 79, 6, 'o'); rect(56, 73, 1, 13, 'k'); rect(50, 79, 13, 1, 'k'); rect(44, 62, 14, 8, 'w'); rect(46, 64, 10, 1, 'n'); rect(46, 67, 6, 1, 'r');
+  rect(130, 84, 66, 2, 'b');
+  for (let i = 0, x = 132; x < 172; i++) { const w = 3 + (i % 2), h = 14 + (i * 5) % 6; rect(x, 84 - h, w, h, 'rysGpow'[i % 7]); px(x + 1, 86 - h, 'k'); x += w + 1; }   // comics, upright
+  rect(176, 66, 7, 18, 'e'); rect(177, 68, 5, 12, 'p'); rect(178, 70 + ((T >> 2) % 6), 3, 3, 'r'); rect(186, 74, 9, 10, 'k'); rect(187, 76, 7, 5, 'r');               // lava lamp, alarm clock
+  for (let x = 126; x < 200; x += 7) rect(x, 58 + ((x / 7) & 1) * 2, 2, 2, ((T >> 2) + x) % 4 ? 'yrs'[(x / 7) % 3] : 'w');
+  rect(6, 124, 16, 2, 'e'); rect(4, 120, 4, 10, 'k'); rect(20, 120, 4, 10, 'k');                                                                                   // dumbbell
+  box(2, 196, 26, 15, 'B'); rect(4, 198, 22, 11, '#d9b38c'); disc(15, 203, 4, 'r'); px(13, 202, 'y'); px(16, 204, 'y'); px(15, 201, 'G');                              // pizza box
+  rect(4, 240, 22, 4, 'r'); rect(2, 241, 2, 2, 'r'); rect(26, 241, 2, 2, 'r'); disc(8, 246, 2, 'w'); disc(22, 246, 2, 'w');                                            // skateboard
+  box(176, 176, 22, 13, 'n'); rect(178, 180, 18, 1, 'w'); rect(182, 172, 10, 4, 'k');                                                                               // gym bag
+  rect(178, 202, 16, 14, 'y'); rect(175, 204, 4, 7, 'y'); rect(193, 204, 4, 7, 'y'); rect(183, 206, 2, 7, 'n'); rect(187, 206, 4, 2, 'n'); rect(189, 208, 2, 5, 'n');     // a game shirt on the floor
+  rect(192, 252, 5, 11, 's'); rect(193, 249, 3, 3, 'w');                                                                                                           // water bottle
+  disc(40, 292, 5, 'w'); disc(40, 292, 3, '#8a3b1c'); rect(34, 284, 12, 1, 'B'); rect(35, 286, 12, 1, 'B');                                                           // a bowl and chopsticks
+  box(124, 306, 16, 9, 'e'); px(127, 310, 'k'); rect(134, 309, 2, 2, 'r'); rect(137, 311, 2, 2, 'G');                                                               // game pad
+  for (const [x, y] of [[72, 300], [76, 312], [128, 296], [170, 312], [26, 262]]) { rect(x, y, 4, 4, 'w'); px(x + 1, y + 1, 'E'); }                                    // paper balls
+  for (let i = 0; i < 18; i++) px(176 - i, 288 + Math.round(Math.sin(i / 2) * 2), 'k');                                                                            // speaker cable
+  rect(70, 262, 6, 7, 'w'); rect(78, 264, 6, 7, 'w'); rect(70, 262, 6, 1, 'n'); rect(78, 264, 6, 1, 'n');                                                             // socks
+}
+const ROOM_EXTRAS = { duck: duckExtras, reader: readerExtras, shooter: shooterExtras };
 const ROOM_DRAW = { duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom };
 
 function stepActors() { if (ROOM_DRAW[kind]) stepRoom(); else if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
-function drawScene() { if (ROOM_DRAW[kind]) ROOM_DRAW[kind](); else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
+function drawScene() { if (ROOM_DRAW[kind]) { ROOM_DRAW[kind](); ROOM_EXTRAS[kind](); } else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }
 
 // ---------------------------------------------------------------- loop, about 15 frames a second
 let last = 0, running = false;
