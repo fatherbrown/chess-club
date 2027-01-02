@@ -515,12 +515,27 @@ function rememberPosition(fen, me, name) {
 }
 
 // Shows a game that has a scene either inside it or on the ordinary board.
+// On a phone held upright: the stage (board or room) is sized so that it, the names, the move line,
+// the status and the four buttons all fit on the screen at once, whatever the phone. The small links may sit below.
+function fitStage() {
+  const g = $('game');
+  if (g.hidden) return;
+  if (innerWidth >= 900 || matchMedia('(orientation:landscape) and (max-height:520px)').matches) { g.style.removeProperty('--rest'); return; }
+  let rest = 18;
+  for (const id of ['sideTop', 'sideBottom', 'moves', 'status', 'gameActions', 'reviewBar']) {
+    const el = $(id);
+    if (el && el.offsetParent !== null) rest += el.offsetHeight + 8;
+  }
+  g.style.setProperty('--rest', rest + 'px');
+}
+addEventListener('resize', fitStage);
 function showParkView() {
   const on = !!(game && sceneOf(game) && !game.plain);
   $('game').classList.toggle('park', on);
   $('parkCanvas').hidden = !on;
   if (park) { if (on) park.start(); else park.stop(); }
   $('btnParkView').hidden = !(game && sceneOf(game));
+  fitStage();
   $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park && !game.place ? 'חזרה לפארק' : game && game.opp === 'boris' ? 'חזרה לחדר של בוריס' : 'חזרה לחדר';
 }
 function toggleParkView() {
@@ -552,6 +567,8 @@ function enterGame() {
   buildBoard();
   turnStart = performance.now();
   renderAll();
+  scrollTo(0, 0);                 // the club screen may have been scrolled down; the game starts at its top
+  fitStage();
   syncBack();
   if (!game.over && chess.turn() === engColor()) engineTurn();
 }
