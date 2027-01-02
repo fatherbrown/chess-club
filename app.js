@@ -856,7 +856,7 @@ async function engineTurn() {
   if (token !== turnToken) return;
   const novice = noviceOf(g);
   // Beginners know no theory; the two better ones know the first few moves.
-  let lan = novice ? (novice >= 4 ? (g.moves.length < (novice - 3) * 4 ? bookMove() : null) : noviceOpening(new Chess(chess.fen()), novice, chess.history())) : trainMove() || bookMove();
+  let lan = novice ? (novice >= 4 ? (g.moves.length < (novice - 2) * 4 ? bookMove() : null) : noviceOpening(new Chess(chess.fen()), novice, chess.history()) || (novice > 1 && g.moves.length < novice * 3 ? bookMove() : null)) : trainMove() || bookMove();
   let fromBook = !!lan;
   let info = { score: null, changes: 0 };
   if (!lan && novice) {

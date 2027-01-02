@@ -119,7 +119,7 @@ const FIRST_MOVES = {
   'e4 e5 Nf3 Nc6': ['Bc4', 'Bc4', 'Bb5', 'd4'], 'e4 e5 Bc4 Nc6': ['Qh5', 'Nf3', 'Qf3'], 'e4 e5 Qh5 Nc6': ['Bc4'], 'e4 e5 Bc4 Bc5': ['Qh5', 'Nf3'],
   'e4 e5 Nf3 Nf6': ['Nxe5', 'Nc3'], 'e4 e5 Nf3 d6': ['d4', 'Bc4'], 'e4 d5 exd5 Qxd5': ['Nc3'],
 };
-const BOOK_PLIES = { 2: 2, 3: 5 };      // how far each level knows it; level 1 knows nothing, 4 and 5 use the real book
+const BOOK_PLIES = { 2: 6, 3: 9 };      // how far each level knows it; level 1 knows nothing, 4 and 5 use the real book
 
 // history: the game so far in short notation (chess.history()). Answers a move as "e2e4", or null.
 export function opening(chess, level, history) {
