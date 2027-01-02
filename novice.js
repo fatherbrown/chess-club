@@ -106,3 +106,25 @@ export async function pick(chess, level) {
   }
   return lan(scored[0].m);
 }
+
+// A beginner's opening book: a few first moves a child learns, including the early queen raid.
+// Key: the moves played so far; value: replies to pick from (a move listed twice is twice as likely).
+const FIRST_MOVES = {
+  '': ['e4', 'e4', 'd4', 'Nf3'],
+  'e4': ['e5', 'e5', 'd5', 'c5'], 'd4': ['d5', 'd5', 'Nf6'], 'Nf3': ['d5', 'Nf6'], 'c4': ['e5', 'Nf6'],
+  'e4 e5': ['Nf3', 'Nf3', 'Bc4', 'Qh5'], 'e4 c5': ['Nf3', 'Nc3'], 'e4 d5': ['exd5'], 'e4 e6': ['d4'], 'e4 c6': ['d4'],
+  'd4 d5': ['c4', 'Nf3', 'Bf4'], 'd4 Nf6': ['c4', 'Nf3'],
+  'e4 e5 Nf3': ['Nc6', 'Nc6', 'Nf6', 'd6'], 'e4 e5 Bc4': ['Nc6', 'Nf6', 'Bc5'], 'e4 e5 Qh5': ['Nc6', 'Nc6', 'Nf6'], 'e4 e5 Nc3': ['Nf6', 'Nc6'],
+  'e4 d5 exd5': ['Qxd5'], 'd4 d5 c4': ['e6', 'c6', 'dxc4'], 'd4 d5 Nf3': ['Nf6'], 'd4 d5 Bf4': ['Nf6'],
+  'e4 e5 Nf3 Nc6': ['Bc4', 'Bc4', 'Bb5', 'd4'], 'e4 e5 Bc4 Nc6': ['Qh5', 'Nf3', 'Qf3'], 'e4 e5 Qh5 Nc6': ['Bc4'], 'e4 e5 Bc4 Bc5': ['Qh5', 'Nf3'],
+  'e4 e5 Nf3 Nf6': ['Nxe5', 'Nc3'], 'e4 e5 Nf3 d6': ['d4', 'Bc4'], 'e4 d5 exd5 Qxd5': ['Nc3'],
+};
+const BOOK_PLIES = { 2: 2, 3: 5 };      // how far each level knows it; level 1 knows nothing, 4 and 5 use the real book
+
+// history: the game so far in short notation (chess.history()). Answers a move as "e2e4", or null.
+export function opening(chess, level, history) {
+  if (!(history.length < (BOOK_PLIES[level] || 0))) return null;
+  const list = FIRST_MOVES[history.join(' ')];
+  if (!list) return null;
+  try { const m = chess.move(any(list)); return m.from + m.to + (m.promotion || ''); } catch (e) { return null; }
+}

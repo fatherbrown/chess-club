@@ -2,7 +2,7 @@ import { Chess } from './chess.js';
 import { loadBook, bookMoves } from './book.js';
 import { evaluate, stopStrong } from './strong.js';
 import { createPark } from './park.js';
-import { pick as novicePick } from './novice.js';
+import { pick as novicePick, opening as noviceOpening } from './novice.js';
 import { lang, setLang } from './i18n.js';
 
 /* ------------------------------------------------------------------ data */
@@ -856,7 +856,7 @@ async function engineTurn() {
   if (token !== turnToken) return;
   const novice = noviceOf(g);
   // Beginners know no theory; the two better ones know the first few moves.
-  let lan = novice ? (novice >= 4 && g.moves.length < (novice - 3) * 4 ? bookMove() : null) : trainMove() || bookMove();
+  let lan = novice ? (novice >= 4 ? (g.moves.length < (novice - 3) * 4 ? bookMove() : null) : noviceOpening(new Chess(chess.fen()), novice, chess.history())) : trainMove() || bookMove();
   let fromBook = !!lan;
   let info = { score: null, changes: 0 };
   if (!lan && novice) {
