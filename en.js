@@ -465,5 +465,7 @@ export default {
  "הצלב על כתר המלך הוא גם המצאה אירופית.": "The cross on the king's crown is a European invention too.",
  "הרץ אצלם הוא איש דת. מלבושים חדשים, אבל זה משחק שהוא גם שלנו.": "Their bishop is a man of the cloth. New clothes, but the game is ours too.",
  "זה לא פרש טורקי.": "That is no Turkish knight.",
- "חנוך לוין כתב עלינו שיר.": "Hanoch Levin wrote a song about us."
+ "חנוך לוין כתב עלינו שיר.": "Hanoch Levin wrote a song about us.",
+ "זה הסיבוב השלישי שלהם, לא?": "That is their third round, isn't it?",
+ "גם בוב דילן כתב עלינו משהו.": "Bob Dylan wrote something about us too."
 };
