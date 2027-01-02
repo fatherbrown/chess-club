@@ -454,5 +454,12 @@ export default {
  "מי שמשחק, לא יורה.": "He who plays does not shoot.",
  "התה מתקרר. המשחק לא בורח.": "The tea is getting cold. The game will wait.",
  "הרדיו אומר דבר אחד. הלוח אומר אמת.": "The radio says one thing. The board tells the truth.",
- "הנכדה שלי משחקת טוב ממני. ממך אולי גם.": "My granddaughter plays better than I do. Perhaps better than you, too."
+ "הנכדה שלי משחקת טוב ממני. ממך אולי גם.": "My granddaughter plays better than I do. Perhaps better than you, too.",
+ "המלכה התחילה בתור וזיר. צעד אחד באלכסון, לא יותר.": "The queen began as a vizier. One step diagonally, no more.",
+ "באירופה נתנו למלכה את כל הלוח. הם עצמם קראו לזה שחמט המלכה המשוגעת.": "In Europe they gave the queen the whole board. They themselves called it mad queen chess.",
+ "הרץ שלך היה אצלנו פיל. הוא קפץ שתי משבצות באלכסון, גם מעל כלים.": "Your bishop was an elephant with us. It jumped two squares diagonally, over pieces too.",
+ "הצריח שמר על שמו הפרסי: רוח, מרכבת מלחמה.": "The rook kept its Persian name: rukh, a war chariot.",
+ "הלוח שלנו היה בצבע אחד. המשבצות הכהות הן המצאה אירופית.": "Our board was all one colour. The dark squares are a European invention.",
+ "אצלנו לא הייתה הצרחה, והרגלי צעד תמיד צעד אחד.": "We had no castling, and the pawn always took a single step.",
+ "במשחק הישן, מי שנשאר עם מלך לבדו הפסיד. פשוט יותר, לא?": "In the old game, whoever was left with a bare king lost. Simpler, no?"
 };
