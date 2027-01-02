@@ -447,15 +447,10 @@ export default {
  "סליחה. על הלוח זה לא אישי.": "Forgive me. On the board it is nothing personal.",
  "קח. הלוואי שכל האבדות היו מעץ.": "Take it. If only all losses were made of wood.",
  "ניצחת, ואף אחד לא נפגע. ככה צריך.": "You won, and nobody was hurt. That is how it should be.",
- "גם אצלנו יורדים למקלט. גם אצלנו משחקים שם.": "We go down to the shelter too. We play there too.",
  "כששני מלכים רבים, הרגלים משלמים.": "When two kings quarrel, the pawns pay.",
- "מי שמשחק, לא יורה.": "He who plays does not shoot.",
  "התה מתקרר. המשחק לא בורח.": "The tea is getting cold. The game will wait.",
  "הרדיו אומר דבר אחד. הלוח אומר אמת.": "The radio says one thing. The board tells the truth.",
- "הנכדה שלי משחקת טוב ממני. ממך אולי גם.": "My granddaughter plays better than I do. Perhaps better than you, too.",
- "באירופה נתנו למלכה את כל הלוח. הם עצמם קראו לזה שחמט המלכה המשוגעת.": "In Europe they gave the queen the whole board. They themselves called it mad queen chess.",
  "הרץ שלך היה אצלנו פיל. הוא קפץ שתי משבצות באלכסון, גם מעל כלים.": "Your bishop was an elephant with us. It jumped two squares diagonally, over pieces too.",
- "הצריח שמר על שמו הפרסי: רוח, מרכבת מלחמה.": "The rook kept its Persian name: rukh, a war chariot.",
  "הלוח שלנו היה בצבע אחד. המשבצות הכהות הן המצאה אירופית.": "Our board was all one colour. The dark squares are a European invention.",
  "אצלנו לא הייתה הצרחה, והרגלי צעד תמיד צעד אחד.": "We had no castling, and the pawn always took a single step.",
  "במשחק הישן, מי שנשאר עם מלך לבדו הפסיד. פשוט יותר, לא?": "In the old game, whoever was left with a bare king lost. Simpler, no?",
@@ -467,5 +462,11 @@ export default {
  "זה לא פרש טורקי.": "That is no Turkish knight.",
  "חנוך לוין כתב עלינו שיר.": "Hanoch Levin wrote a song about us.",
  "זה הסיבוב השלישי שלהם, לא?": "That is their third round, isn't it?",
- "גם בוב דילן כתב עלינו משהו.": "Bob Dylan wrote something about us too."
+ "גם בוב דילן כתב עלינו משהו.": "Bob Dylan wrote something about us too.",
+ "גם אצלנו יורדים למקלטים.": "We go down to the shelters too.",
+ "קצת קשה להתרכז עם כל הרעש הזה ברקע.": "It is a little hard to concentrate with all that noise in the background.",
+ "הנכדה שלי משחקת טוב ממני.": "My granddaughter plays better than I do.",
+ "באירופה הפכו את המלכה לכלי החזק ביותר.": "In Europe they made the queen the strongest piece.",
+ "הצריח היה אצלנו מרכבת מלחמה. באירופה הפכו אותו למגדל של טירה.": "Our rook was a war chariot. In Europe they turned it into a castle tower.",
+ "הם יורים גם בסוסים.": "They shoot horses, too."
 };
