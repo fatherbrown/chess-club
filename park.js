@@ -150,6 +150,11 @@ const ROOM_LINES = {
     win: 'יצירת מופת.', lose: 'אמנות לא מודדים בנקודות.', draw: 'תיקו. סימטרי. אוהבת.',
     idle: ['כמה שווה צריח? אל תענה, זה חשבון.', 'שלוש ועוד חמש? אני מציירת, לא מחשבת.', 'אל תזוז, האור עליך מושלם.', 'תפרתי כיסוי ללוח. רוצה לראות?'],
   },
+  persia: {
+    open: 'שב, בבקשה. מעל הראש שלנו משחקים משחק אחר. כאן לפחות יש חוקים.', check: 'שח. המילה שלנו, דרך אגב.', takes: 'סליחה. על הלוח זה לא אישי.', loses: 'קח. הלוואי שכל האבדות היו מעץ.',
+    win: 'שאה מאת. עוד כוס תה?', lose: 'ניצחת, ואף אחד לא נפגע. ככה צריך.', draw: 'תיקו. אילו רק ידעו שם למעלה לסיים ככה.',
+    idle: ['גם אצלנו יורדים למקלט. גם אצלנו משחקים שם.', 'כששני מלכים רבים, הרגלים משלמים.', 'מי שמשחק, לא יורה.', 'התה מתקרר. המשחק לא בורח.', 'הרדיו אומר דבר אחד. הלוח אומר אמת.', 'הנכדה שלי משחקת טוב ממני. ממך אולי גם.'],
+  },
 };
 const JOKES = ROOM_LINES[kind] && ROOM_LINES[kind].idle ? ROOM_LINES[kind].idle : kind === 'study' ? [
   'הניצחון בדרך. ההיסטוריה לא ממהרת, אבל היא בצד שלי.',
@@ -575,7 +580,7 @@ function drawFinale() {
   } else if (kind === 'park' && oldMan.gone) { rect(92, 104, 16, 5, '#4a4f58'); rect(89, 108, 22, 2, 'k'); }   // all that is left is the cap, on the edge of the table
   for (const p of sparks) { if (p.c === 'coin') { disc(p.x, p.y, 2, 'y'); px(p.x, p.y, 'o'); } else rect(p.x, p.y, 2, 2, p.c); }
   if (t > 18) {
-    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ROOM_DRAW[kind] ? [{ duck: 'PHEW', reader: 'THE END', shooter: 'SWISH', tiny: 'YUM', streamer: 'GG', artist: 'ART WINS' }[kind], '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
+    const [title, colour] = f.kind === 'draw' ? ['DRAW', 'w'] : f.kind === 'win' ? ['YOU WIN', 'y'] : kind === 'study' ? ['HISTORY WINS', '#ff5a4a'] : ROOM_DRAW[kind] ? [{ duck: 'PHEW', reader: 'THE END', shooter: 'SWISH', tiny: 'YUM', streamer: 'GG', artist: 'ART WINS', persia: 'SHAH MAT' }[kind], '#ff5a4a'] : ['MISSION COMPLETE', '#ff5a4a'];
     g.globalAlpha = 0.74; rect(0, 150, W, 66, 'k'); g.globalAlpha = 1;
     text(title, title.length > 9 ? 162 : 157, title.length > 9 ? 2 : 3, colour);
     if (t > 40 && (t > 70 || (t >> 2) & 1)) text('GAME OVER', 186, 2, 'w');
@@ -945,9 +950,65 @@ function drawGinger() {
   for (const sx of [3, 6, 9]) rect(x + sx, y, 1, 3, '#b5611c');
   rect(x + 1, y + 6, 2, 2 + step, 'o'); rect(x + 10, y + 6, 2, 3 - step, 'o'); rect(x + 4, y + 6, 2, 3 - step, 'o'); rect(x + 8, y + 6, 2, 2 + step, 'o');
 }
-const ROOM_EXTRAS = { duck: duckExtras, reader: readerExtras, shooter: shooterExtras, tiny: candyExtras, streamer: streamExtras, artist: studioExtras };
+// ---------------------------------------------------------------- a table in Isfahan: one game under the same sky
+function drawPersia() {
+  ['#2a2f5e', '#3d3a73', '#6a4a86', '#a85f8a', '#e08a6e', '#f2b872'].forEach((c, i) => rect(0, i * 14, W, 14, c));
+  rect(0, 84, W, 20, '#f2b872');
+  for (let i = 0; i < 16; i++) if (((T >> 5) + i) % 7) px((i * 37) % W, (i * 23) % 38, 'w');
+  // high above, other people's game: two aircraft cross slowly, and far arcs rise and fade. Nobody at the table looks up.
+  const p1 = (T * 0.35) % 270 - 35, p2 = W + 35 - (T * 0.27) % 270;
+  rect(p1 - 46, 14, 46, 1, '#9fa6cf'); rect(p1, 13, 7, 2, 'w'); px(p1 + 2, 12, 'w'); px(p1 + 2, 15, 'w');
+  rect(p2 + 7, 31, 40, 1, '#b79ac0'); rect(p2, 30, 7, 2, 'w'); px(p2 + 4, 29, 'w'); px(p2 + 4, 32, 'w');
+  for (let k = 0; k < 2; k++) {
+    const t = (T / 3 + k * 110) % 220, dir = k ? -1 : 1, x0 = k ? 196 : 4;
+    for (let i = 0; i < Math.min(t, 120); i += 5) px(x0 + dir * i, 78 - i * 0.62 + i * i * 0.0031, t > 170 ? '#c98f7a' : '#ffe1b0');
+  }
+  for (let x = 0; x < W; x += 2) { const h = 20 + Math.round(10 * Math.sin(x / 23) + 5 * Math.sin(x / 9 + 2)); rect(x, 92 - h, 2, h, '#5b5a86'); if (h > 27) rect(x, 92 - h, 2, 3, '#e8e6f2'); }
+  // the old town: a tiled dome, two minarets, a wind tower, cypresses
+  rect(0, 84, W, 20, '#c9a06a'); rect(0, 84, W, 1, '#e3c48f');
+  rect(118, 66, 26, 30, '#d9b77c'); rect(124, 56, 10, 10, '#d9b77c'); rect(126, 58, 2, 6, '#7a5a3a'); rect(130, 58, 2, 6, '#7a5a3a'); rect(122, 76, 5, 6, T % 300 < 200 ? 'y' : '#7a5a3a'); rect(134, 76, 5, 6, 'y');
+  for (const mx of [12, 72]) { rect(mx, 42, 6, 54, '#d9b77c'); rect(mx - 1, 50, 8, 3, '#2a8fb3'); rect(mx - 1, 70, 8, 2, '#2a8fb3'); rect(mx + 1, 36, 4, 6, '#2a8fb3'); px(mx + 2, 34, 'y'); px(mx + 3, 34, 'y'); }
+  disc(45, 68, 21, '#2a8fb3'); for (let i = 0; i < 26; i++) px(27 + (i * 7) % 36, 50 + (i * 5) % 16, '#7fd0e0'); rect(44, 42, 2, 6, 'y'); px(44, 40, 'y'); px(45, 40, 'y');
+  rect(22, 68, 46, 28, '#d9b77c'); rect(22, 68, 46, 3, '#2a8fb3'); for (let x = 24; x < 66; x += 4) px(x, 69, '#7fd0e0');
+  rect(35, 76, 20, 20, '#2a7f9e'); rect(39, 82, 12, 14, '#1b3f5e'); disc(45, 82, 6, '#1b3f5e'); rect(24, 78, 6, 10, '#1b3f5e'); rect(60, 78, 6, 10, '#1b3f5e');
+  for (const cx of [152, 168, 188]) { rect(cx - 3, 54, 7, 42, '#1f5a3a'); rect(cx - 2, 48, 5, 6, '#1f5a3a'); rect(cx - 1, 44, 3, 4, '#1f5a3a'); px(cx + 2, 60, '#2f7a4f'); px(cx - 2, 74, '#2f7a4f'); }
+  rect(0, 96, W, 8, '#2a7f9e'); for (let x = 2; x < W; x += 8) { rect(x, 98, 4, 4, '#7fd0e0'); px(x + 1, 99, 'y'); }
+  // the courtyard
+  rect(0, 104, W, H - 104, '#d8c29a');
+  for (let y = 104; y < H; y += 16) { rect(0, y, W, 1, '#c4aa7e'); for (let x = 0; x < W; x += 16) { rect(x, y, 1, 16, '#c4aa7e'); rect(x - 1, y - 1, 3, 3, '#2a8fb3'); } }
+  rect(20, 244, 160, 20, '#8e2a20'); rect(22, 246, 156, 16, '#b8433a'); for (let x = 26; x < 176; x += 10) { rect(x, 250, 4, 4, 'y'); px(x + 1, 251, '#2a8fb3'); } rect(20, 262, 160, 2, '#e9dfc4');   // the carpet's near edge
+  youth({ shirt: '#4a3a2a', trim: '#6b553c',
+    hair: (ox) => { rect(ox - 10, 57, 20, 7, '#f4efe2'); rect(ox - 8, 54, 16, 4, '#f4efe2'); rect(ox - 11, 60, 22, 3, '#f4efe2'); rect(ox - 8, 58, 14, 1, '#d8d0bd'); rect(ox - 4, 55, 10, 1, '#d8d0bd'); rect(ox - 10, 63, 2, 4, '#b8b8c0'); rect(ox + 8, 63, 2, 4, '#b8b8c0'); rect(ox - 7, 73, 14, 6, '#d8d8e0'); rect(ox - 5, 79, 10, 2, '#d8d8e0');
+      rect(ox - 8, 67, 7, 1, 'k'); rect(ox - 8, 71, 7, 1, 'k'); rect(ox - 8, 67, 1, 5, 'k'); rect(ox - 2, 67, 1, 5, 'k'); rect(ox + 1, 67, 7, 1, 'k'); rect(ox + 1, 71, 7, 1, 'k'); rect(ox + 1, 67, 1, 5, 'k'); rect(ox + 7, 67, 1, 5, 'k'); rect(ox - 1, 69, 2, 1, 'k'); },
+    badge: (ox) => { rect(ox - 4, 86, 8, 26, '#e9dfc4'); rect(ox - 1, 86, 2, 26, '#d8d0bd'); } });
+  rect(126, 103, 7, 8, '#c0552a'); rect(125, 102, 9, 1, 'w'); rect(124, 111, 11, 1, 'w'); const st = (T >> 3) % 4; px(128, 99 - st, 'w'); px(131, 97 - st, 'w');   // a glass of tea
+  tableAndPlayers();
+}
+function persiaExtras() {
+  // samovar, books of poetry, a bowl of pomegranates
+  rect(8, 124, 14, 18, 'y'); rect(6, 122, 18, 3, '#c9a24b'); rect(10, 116, 10, 6, 'y'); rect(12, 112, 6, 4, '#c9a24b'); rect(22, 132, 5, 2, '#c9a24b'); rect(6, 142, 18, 3, '#c9a24b'); rect(9, 145, 2, 4, '#c9a24b'); rect(19, 145, 2, 4, '#c9a24b'); px(12, 128, 'w'); px(12, 132, 'w');
+  const sm = (T >> 3) % 5; px(14, 108 - sm, 'w'); px(16, 106 - sm, 'w');
+  for (const [y, c] of [[176, '#2a7f9e'], [171, 'r'], [166, '#1f5a3a']]) { box(4, y, 20, 5, c); rect(5, y + 1, 2, 3, 'y'); }
+  disc(14, 206, 8, '#2a8fb3'); rect(6, 200, 16, 4, '#d8c29a'); disc(10, 200, 4, 'r'); disc(17, 199, 4, '#b8433a'); disc(14, 196, 4, 'r'); px(14, 192, '#1f5a3a'); px(10, 196, 'y');
+  // a small pool with a fountain, geraniums, the radio
+  rect(174, 116, 24, 40, '#2a7f9e'); rect(176, 118, 20, 36, '#7fd0e0'); rect(185, 128, 2, 12, '#e9dfc4'); const f = (T >> 2) % 3; px(184 - f, 126 + f, 'w'); px(188 + f, 126 + f, 'w'); px(186, 124, 'w'); rect(178, 146 + f, 5, 1, 'w'); rect(189, 136 - f, 4, 1, 'w');
+  for (const [x, y] of [[176, 170], [188, 176]]) { rect(x, y + 6, 8, 7, '#b5611c'); rect(x - 1, y + 5, 10, 2, '#8e4a14'); rect(x + 1, y, 3, 4, 'r'); rect(x + 4, y + 1, 3, 4, 'r'); rect(x + 3, y + 4, 2, 2, '#1f5a3a'); }
+  box(176, 204, 20, 13, '#6b4423', 'k'); rect(178, 206, 9, 9, '#c9a24b'); for (let i = 0; i < 3; i++) rect(179, 207 + i * 3, 7, 1, 'k'); disc(191, 210, 2, 'y'); rect(194, 192, 1, 12, 'e');
+  if (T % 120 < 70) { px(170, 206 - ((T >> 3) % 3), 'E'); px(167, 209, 'E'); }
+  // a grey cat asleep, slippers, doves, a lantern, a pomegranate tree in a pot
+  const br = (T >> 4) & 1;
+  rect(176, 232 - br, 18, 8 + br, 'e'); rect(190, 228, 8, 8, 'e'); rect(190, 226, 2, 2, 'e'); rect(196, 226, 2, 2, 'e'); rect(192, 232, 2, 1, 'k'); rect(195, 232, 2, 1, 'k'); rect(172, 238, 5, 2, 'e');
+  rect(60, 272, 9, 4, '#2a7f9e'); rect(60, 276, 11, 2, 'k'); rect(72, 276, 9, 4, '#2a7f9e'); rect(72, 280, 11, 2, 'k');
+  for (let i = 0; i < 2; i++) { const x = 136 + i * 22 + Math.round(Math.sin(T / 40 + i * 2) * 4), y = 300 + i * 6, peck = ((T >> 3) + i) % 6 === 0 ? 2 : 0; rect(x, y, 9, 5, 'w'); rect(x + 7, y - 3 + peck, 4, 4, 'w'); px(x + 11, y - 1 + peck, 'o'); px(x + 9, y - 2 + peck, 'k'); rect(x + 2, y + 5, 1, 2, 'o'); rect(x + 6, y + 5, 1, 2, 'o'); rect(x - 2, y + 1, 3, 2, 'E'); }
+  rect(12, 268, 10, 14, '#c9a24b'); rect(14, 270, 6, 10, (T >> 3) & 1 ? '#ffe9a8' : '#ffd36b'); rect(14, 264, 6, 4, '#c9a24b'); rect(16, 260, 2, 4, '#c9a24b');
+  rect(176, 288, 16, 14, '#b5611c'); rect(174, 286, 20, 3, '#8e4a14'); rect(183, 262, 2, 24, '#6b4423'); disc(184, 258, 10, '#1f5a3a'); disc(176, 264, 6, '#2f7a4f'); disc(192, 262, 6, '#2f7a4f'); disc(180, 256, 2, 'r'); disc(190, 260, 2, 'r'); disc(184, 266, 2, 'r');
+  box(30, 298, 26, 14, '#6b4423', 'k'); for (let i = 0; i < 6; i++) rect(32 + i * 4, 300, 2, 5, i % 2 ? 'r' : '#e9dfc4'); for (let i = 0; i < 6; i++) rect(32 + i * 4, 306, 2, 4, i % 2 ? '#e9dfc4' : 'r');   // a backgammon board
+  rect(4, 300, 18, 2, 'y'); rect(6, 294, 5, 6, '#c0552a'); rect(13, 294, 5, 6, '#c0552a'); rect(5, 293, 7, 1, 'w'); rect(12, 293, 7, 1, 'w');                                                       // two more glasses on a tray
+  for (const [x, y] of [[40, 270], [150, 276], [100, 312], [26, 232], [168, 258]]) { px(x, y, 'r'); px(x + 2, y + 1, 'p'); px(x + 1, y + 3, 'r'); }                                               // fallen petals
+}
+const ROOM_EXTRAS = { persia: persiaExtras, duck: duckExtras, reader: readerExtras, shooter: shooterExtras, tiny: candyExtras, streamer: streamExtras, artist: studioExtras };
 const GINGER = ['duck', 'reader', 'shooter'].includes(kind);
-const ROOM_DRAW = { duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom, tiny: drawCandyRoom, streamer: drawStreamRoom, artist: drawStudio };
+const ROOM_DRAW = { persia: drawPersia, duck: drawDuckWorld, reader: drawReaderRoom, shooter: drawShooterRoom, tiny: drawCandyRoom, streamer: drawStreamRoom, artist: drawStudio };
 
 function stepActors() { if (ROOM_DRAW[kind]) stepRoom(); else if (kind === 'study') stepStudy(); else stepPark(); if (finale) stepFinale(); }
 function drawScene() { if (ROOM_DRAW[kind]) { ROOM_DRAW[kind](); ROOM_EXTRAS[kind](); if (GINGER) drawGinger(); } else if (kind === 'study') drawStudy(); else drawPark(); if (finale) drawFinale(); }

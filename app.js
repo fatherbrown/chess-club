@@ -394,9 +394,9 @@ let review = null;       // set while a finished game is being analysed
 let finaleTimer = null, finaleStart = 0;   // the result sheet waits while a scene plays its closing number
 let park = null;         // the scene on screen now: the park, or Boris's room
 const scenes = {};       // each scene is created the first time it is needed
-const sceneOf = (g) => (g.park ? 'park' : g.opp === 'boris' ? 'study' : (byId[g.opp] && byId[g.opp].scene) || null);
+const sceneOf = (g) => (g.park ? g.place || 'park' : g.opp === 'boris' ? 'study' : (byId[g.opp] && byId[g.opp].scene) || null);
 // In the park the opponent is the old man, whichever engine plays for him.
-const oppName = (g) => (g.park ? 'הזקן' : byId[g.opp].name);
+const oppName = (g) => (g.park ? (g.place === 'persia' ? 'החכם' : 'הזקן') : byId[g.opp].name);
 // A game with a scene can also be shown on the ordinary board (game.plain) and switched back.
 const inPark = () => !!(game && sceneOf(game) && !game.plain && park);
 const lanMove = (lan) => ({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] });
@@ -432,7 +432,7 @@ function newGame(oppId, setup) {
   else store.prefs = { ...store.prefs, tc: tc.id, pace: setup.pace, color: setup.color };
   const me = train ? 'b' : setup.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color;
   store.game = {
-    opp: oppId, level: byId[oppId].scene && setup.level ? +setup.level : undefined, me, pace: setup.pace, rated: !train && !setup.park && !byId[oppId].scene, train, park: !!setup.park,
+    opp: oppId, level: byId[oppId].scene && setup.level ? +setup.level : undefined, me, pace: setup.pace, rated: !train && !setup.park && !byId[oppId].scene, train, park: !!setup.park, place: setup.place || undefined,
     tc: tc.id === 'none' ? null : { base: tc.base * 60000, inc: tc.inc * 1000, label: tc.label },
     clock: { w: tc.base * 60000, b: tc.base * 60000 },
     moves: [], over: null, bad: 0, lastScore: null, lastOffer: -99, date: new Date().toISOString().slice(0, 10),
@@ -521,7 +521,7 @@ function showParkView() {
   $('parkCanvas').hidden = !on;
   if (park) { if (on) park.start(); else park.stop(); }
   $('btnParkView').hidden = !(game && sceneOf(game));
-  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park ? 'חזרה לפארק' : game && game.opp === 'boris' ? 'חזרה לחדר של בוריס' : 'חזרה לחדר';
+  $('btnParkView').textContent = on ? 'מעבר ללוח רגיל' : game && game.park && !game.place ? 'חזרה לפארק' : game && game.opp === 'boris' ? 'חזרה לחדר של בוריס' : 'חזרה לחדר';
 }
 function toggleParkView() {
   if (!game || !sceneOf(game)) return;
@@ -660,7 +660,7 @@ function endGame(result, reason) {
     }
   }
   game.over = { result, reason, myScore, delta };
-  if (inPark() && game.park) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
+  if (inPark() && game.park && !game.place) park.say(myScore === 1 ? 'טוב... גם זה היה חלק מהתוכנית.' : myScore === 0 ? 'אל תיקח ללב. מחר באותה שעה?' : 'תיקו. כמו בימים הטובים.');
   else if (inPark() && !(isSmothered() && park.line(myScore === 0 ? 'smother' : 'smothered'))) park.line(myScore === 1 ? 'lose' : myScore === 0 ? 'win' : 'draw');
   saveStore();
   renderAll();
@@ -1114,13 +1114,13 @@ function renderMoves() {
 function renderSides() {
   if (!game) return;
   const m = byId[game.opp];
-  $('topName').innerHTML = game.park ? `הזקן <span class="num">(${m.elo})</span>` : m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${eloOf(game)})</span>` : esc(m.name);
+  $('topName').innerHTML = game.park ? `${oppName(game)} <span class="num">(${m.elo})</span>` : m.elo ? `<span class="ltr">${esc(m.name)}</span> <span class="num">(${eloOf(game)})</span>` : esc(m.name);
   $('botName').innerHTML = `אתה <span class="num">(${store.rating})</span>`;
   const engToMove = !game.over && chess.turn() === engColor();
   const top = $('topNote');
   top.textContent = game.over ? '' : engToMove ? 'חושב' : game.drill ? (GOAL_LABEL[game.drill.goal] || 'משחק חופשי') : rankOf(m.elo);
   top.classList.toggle('thinking', engToMove);
-  $('botNote').textContent = game.over ? '' : game.park ? (game.me === 'w' ? 'לבן · משחק בפארק' : 'שחור · משחק בפארק') : game.drill ? (game.me === 'w' ? 'לבן · ' : 'שחור · ') + game.drill.title : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
+  $('botNote').textContent = game.over ? '' : game.park && !game.place ? (game.me === 'w' ? 'לבן · משחק בפארק' : 'שחור · משחק בפארק') : game.drill ? (game.me === 'w' ? 'לבן · ' : 'שחור · ') + game.drill.title : game.train ? 'שחור · אימון: ההגנה ההודית של המלך' : (game.rated ? (game.me === 'w' ? 'לבן · משחק מדורג' : 'שחור · משחק מדורג') : (game.me === 'w' ? 'לבן · משחק ידידותי' : 'שחור · משחק ידידותי'));
   if (inPark()) park.setThinking(engToMove);
   renderClocks();
 }
@@ -1221,7 +1221,7 @@ function showResult() {
   const head = o.myScore === 1 ? 'ניצחון' : o.myScore === 0 ? 'הפסד' : 'תיקו';
   const d = o.delta;
   const tr = game.train;
-  const rating = game.park
+  const rating = game.park && !game.place
     ? '<p class="sub">משחק ידידותי בפארק. הדירוג לא השתנה.</p>'
     : tr
     ? (tr.reached && tr.played
@@ -1236,7 +1236,7 @@ function showResult() {
     <p class="sub">מול <span class="ltr">${esc(oppName(game))}</span> · ${esc(o.reason)} · <span class="num">${o.result}</span></p>${rating}
     <div class="row"><button class="btn primary" data-a="again" type="button">משחק חוזר</button><button class="btn" data-a="club" type="button">למועדון</button></div>
     <div class="row"><button class="btn" data-a="review" type="button">ניתוח המשחק</button><button class="btn" data-a="pgn" type="button">העתקת המשחק (PGN)</button></div>`);
-  veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); if (game.park) openPark(); else if (game.train) openTraining(); else openSetup(m.id); };
+  veil.querySelector('[data-a=again]').onclick = () => { veil.remove(); if (game.park) openPark(game.place); else if (game.train) openTraining(); else openSetup(m.id); };
   veil.querySelector('[data-a=club]').onclick = () => { veil.remove(); leaveGame(); };
   veil.querySelector('[data-a=review]').onclick = () => { veil.remove(); startReview(); };
   veil.querySelector('[data-a=pgn]').onclick = async () => {
@@ -1588,21 +1588,24 @@ function reviewToBoris() {
   startBoris({ title: name, fen, me });
 }
 
-function openPark() {
+function openPark(place) {
+  const P = place === 'persia'
+    ? { title: 'שולחן באיספהאן', sub: 'חצר ישנה, כיפה כחולה, תה ומשחק אחד. מה שקורה גבוה בשמיים הוא לא המשחק שלנו. המשחק ידידותי ולא משפיע על הדירוג.', level: 'באיזו רמה החכם משחק', pace: 'קצב התגובה של החכם' }
+    : { title: 'משחק בפארק', sub: 'שולחן אבן, זקן עם כובע קסקט ומשחק רגיל לגמרי. העונה והשעה מוגרלות בכל משחק. המשחק ידידותי ולא משפיע על הדירוג.', level: 'באיזו רמה הזקן משחק', pace: 'קצב התגובה של הזקן' };
   const v = { opp: byId[store.prefs.parkOpp] && store.prefs.parkOpp !== 'boris' ? store.prefs.parkOpp : 'cinnamon', color: store.prefs.color, tc: store.prefs.tc, pace: store.prefs.pace };
   const open = store.game && !store.game.over;
-  const veil = openSheet(`<h2>משחק בפארק</h2>
-    <p class="sub">שולחן אבן, זקן עם כובע קסקט ומשחק רגיל לגמרי. העונה והשעה מוגרלות בכל משחק. המשחק ידידותי ולא משפיע על הדירוג.</p>
-    <div class="field"><span>באיזו רמה הזקן משחק</span>${levelPick('opp', v.opp)}</div>
+  const veil = openSheet(`<h2>${P.title}</h2>
+    <p class="sub">${P.sub}</p>
+    <div class="field"><span>${P.level}</span>${levelPick('opp', v.opp)}</div>
     <div class="field"><span>הצבע שלך</span>${seg('color', [{ id: 'w', label: 'לבן' }, { id: 'b', label: 'שחור' }, { id: 'random', label: 'הגרלה' }], v.color)}</div>
     <div class="field"><span>קצב המשחק (דקות + תוספת שניות למהלך)</span>${seg('tc', TIME_CONTROLS, v.tc)}</div>
-    <div class="field"><span>קצב התגובה של הזקן</span>${seg('pace', PACES, v.pace)}</div>
+    <div class="field"><span>${P.pace}</span>${seg('pace', PACES, v.pace)}</div>
     ${open ? '<p class="sub" style="margin:0">יש משחק פתוח. משחק חדש יסגור אותו בלי תוצאה.</p>' : ''}
     <div class="row"><button class="btn" data-a="cancel" type="button">ביטול</button><button class="btn primary" data-a="go" type="button">לשבת לשולחן</button></div>`);
   wireSegs(veil, v);
   wireLevelPick(veil, v);
   veil.querySelector('[data-a=cancel]').onclick = () => veil.remove();
-  veil.querySelector('[data-a=go]').onclick = () => { closeSheets(); newGame(v.opp, { ...v, park: true }); };
+  veil.querySelector('[data-a=go]').onclick = () => { closeSheets(); newGame(v.opp, { ...v, park: true, place }); };
 }
 
 function openGameSettings() {
@@ -1663,7 +1666,7 @@ function tick() {
   if (left <= 0) {
     game.clock[turn] = 0;
     turnStart = performance.now();
-    endGame(turn === 'w' ? '0-1' : '1-0', turn === game.me ? 'נגמר לך הזמן' : game.park ? 'לזקן נגמר הזמן' : `ל-${byId[game.opp].name} נגמר הזמן`);
+    endGame(turn === 'w' ? '0-1' : '1-0', turn === game.me ? 'נגמר לך הזמן' : game.park && !game.place ? 'לזקן נגמר הזמן' : `ל-${oppName(game)} נגמר הזמן`);
   }
 }
 
@@ -1680,7 +1683,8 @@ function start(hotData) {
   $('btnLang').onclick = () => setLang(lang === 'en' ? 'he' : 'en');
   $('btnTrainKid').onclick = openTraining;
   $('btnBoris').onclick = openBoris;
-  $('btnPark').onclick = openPark;
+  $('btnPark').onclick = () => openPark();
+  $('btnPersia').onclick = () => openPark('persia');
   $('btnParkView').onclick = toggleParkView;
   $('stage').addEventListener('click', () => { if (finaleTimer && performance.now() - finaleStart > 1500) showResult(); });
   // Closing the open game without a result: from the club screen, or from inside the game.
